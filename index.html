@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>맨아워 체크</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1c1e21;--sub:#6b7280;--ac:#2563eb;--st:#16a34a;--rd:#dc2626;--bd:#e5e7eb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--card:#1c1f26;--tx:#f1f3f5;--sub:#9aa3b2;--bd:#2c313b;--ac:#4f8cff}}
+:root[data-theme="dark"]{--bg:#111317;--card:#1c1f26;--tx:#f1f3f5;--sub:#9aa3b2;--bd:#2c313b;--ac:#4f8cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px -apple-system,"Apple SD Gothic Neo",sans-serif;padding:12px}
+h1{font-size:20px;margin:4px 0 10px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-size:15px}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.lbl{font-size:13px;color:var(--sub);margin:8px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:10px 12px;border:1px solid var(--bd);border-radius:20px;background:var(--bg);color:var(--tx);font-size:15px}
+.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.go{width:100%;padding:14px;margin-top:12px;border:0;border-radius:12px;background:var(--st);color:#fff;font-size:17px;font-weight:600}
+.go:disabled{opacity:.4}
+.run{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.run b{font-size:16px}
+.t{font-variant-numeric:tabular-nums;font-size:26px;font-weight:700}
+.sm{font-size:13px;color:var(--sub)}
+.stop{padding:12px 16px;border:0;border-radius:10px;background:var(--rd);color:#fff;font-size:16px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--bd);text-align:left}
+th{color:var(--sub);font-weight:500}
+td.r,th.r{text-align:right}
+input[type=date],input[type=datetime-local],input[type=text]{width:100%;padding:10px;font-size:16px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx)}
+.del{background:none;border:0;color:var(--rd);font-size:13px}
+.sum{font-weight:700}
+.sec{font-weight:700;margin:12px 0 4px}
+.hide{display:none}
+.t-edit{cursor:pointer;text-decoration:underline;text-decoration-style:dashed;text-underline-offset:3px}
+.edit-box{background:var(--bg);padding:10px;border-radius:10px;margin:4px 0}
+.edit-box input[type=datetime-local],.edit-box input[type=text]{padding:8px;font-size:14px;margin-top:4px;margin-bottom:8px}
+.edit-btns{display:flex;gap:6px;margin-top:4px}
+.edit-btns button{flex:1;padding:8px;border:0;border-radius:8px;font-size:14px;font-weight:600}
+.wi-card{border-left-width:6px;border-left-style:solid}
+.wi-badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;color:#fff;margin-right:6px}
+</style>
+</head>
+<body>
+<h1>맨아워 체크</h1>
+<div class="tabs"><button id="t1" class="on">기록</button><button id="t2">일별 결과</button></div>
+
+<div id="v1">
+  <div class="card">
+    <div class="lbl">작업 선택</div>
+    <div class="sec">Work_In</div>
+        
+    <div class="chips" style="flex-wrap:nowrap"><input type="date" id="wi"><button class="chip" id="wi-clr" type="button">지움</button></div>
+
+    <div class="sec">테프론</div>
+    <div class="chips" id="g1"></div>
+    <div class="sec">60</div>
+    <div class="chips" id="g2"></div>
+    <div class="lbl">작업자 (1~3명)</div>
+    <div class="chips" id="gw"></div>
+    <div class="lbl">시작 시간</div>
+    <div class="chips" style="flex-wrap:nowrap"><input type="datetime-local" id="stt"><button class="chip" id="now">지금</button></div>
+    <button class="go" id="start" disabled>시작</button>
+  </div>
+  <div id="running"></div>
+</div>
+
+<div id="v2" class="hide">
+  <div class="card">
+    <input type="date" id="day">
+    <div class="chips" style="margin-top:8px">
+      <button class="chip" id="csvd">이 날짜 CSV 저장</button>
+      <button class="chip" id="csva">전체 CSV 저장</button>
+      <button class="chip" id="bk">백업 저장</button>
+      <label class="chip" for="rf">백업 불러오기</label>
+      <input type="file" id="rf" accept=".json,application/json" class="hide">
+    </div>
+    <div class="sm" style="margin-top:6px">점심 11:30~12:30, 저녁 17:00~17:30은 맨아워에서 제외됩니다.</div>
+    <div class="sm" id="dmsg" style="margin-top:6px"></div>
+  </div>
+  <div id="rep"></div>
+</div>
+
+<script>
+var TEF=["테프론 마스킹","테프론 준비작업","테프론 스프레이","테프론 디마스킹"];
+var S60=["60 마스킹","60 준비작업","60 스프레이","60 디마스킹","60 터치업","60 리워크"];
+var WK=["지원1","지원2","김경호"];
+var data={active:[],log:[]};
+try{var s=localStorage.getItem("manhour_v1");if(s)data=JSON.parse(s);}catch(e){}
+if(!data.paused)data.paused=[];
+function save(){try{localStorage.setItem("manhour_v1",JSON.stringify(data));}catch(e){}}
+var selTask=null,selW=[];
+function $(i){return document.getElementById(i)}
+function pad(n){return n<10?"0"+n:""+n}
+function dur(ms){var s=Math.max(0,Math.floor(ms/1000));return pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60)}
+function hm(ms){var m=Math.round(ms/60000);return Math.floor(m/60)+"시간 "+pad(m%60)+"분"}
+function tm(t){var d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())}
+function dkey(t){var d=new Date(t);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function lt(t){var d=new Date(t);return dkey(t)+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+function chips(el,list,multi){
+  $(el).innerHTML="";
+  list.forEach(function(n){
+    var b=document.createElement("button");b.className="chip";b.textContent=n;
+    b.onclick=function(){
+      if(multi){var i=selW.indexOf(n);if(i>=0)selW.splice(i,1);else if(selW.length<3)selW.push(n);}
+      else selTask=n;
+      draw();
+    };
+    b.dataset.n=n;$(el).appendChild(b);
+  });
+}
+function draw(){
+  document.querySelectorAll("#g1 .chip,#g2 .chip").forEach(function(b){b.classList.toggle("on",b.dataset.n===selTask)});
+  document.querySelectorAll("#gw .chip").forEach(function(b){b.classList.toggle("on",selW.indexOf(b.dataset.n)>=0)});
+  $("start").disabled=!(selTask&&selW.length>0);
+}
+
+$("start").onclick=function(){
+  var sv=new Date($("stt").value).getTime();if(!sv)sv=Date.now();
+  var wiv=$("wi").value?$("wi").value.slice(5).replace("-",""):"";
+  data.active.push({id:Date.now(),wi:wiv,task:selTask,workers:selW.slice(),start:sv});
+  $("stt").value=lt(Date.now());
+  $("wi").value="";
+  selTask=null;selW=[];save();draw();renderRun();
+};
+
+
+function renderRun(){
+  var h="";
+  data.active.forEach(function(a){
+    var wTag=a.wi?'<span class="sm" style="color:var(--ac);font-weight:700">['+a.wi+']</span> ':'';
+    h+='<div class="card"><div class="run"><div>'+wTag+'<b>'+a.task+'</b><div class="sm">'+a.workers.join(", ")+' ('+a.workers.length+'명) · 시작 '+tm(a.start)+'</div></div></div>'+
+    '<div class="run" style="margin-top:8px"><div class="t" data-s="'+a.start+'">'+dur(net(a.start,Date.now()))+'</div><button class="stop" data-id="'+a.id+'">종료</button></div>'+
+    '<div class="hide" id="ep'+a.id+'" style="margin-top:10px"><div class="sm">종료 시간</div><input type="datetime-local" id="et'+a.id+'" value="'+lt(Date.now())+'">'+
+    '<button class="go fin" style="background:var(--rd)" data-id="'+a.id+'">종료 확정</button>'+
+    '<button class="go fin wp" style="background:#d97706" data-id="'+a.id+'">작업중 (다른 작업으로 이동)</button></div></div>';
+  });
+  data.paused.forEach(function(p){
+    var wTag=p.wi?'<span class="sm" style="color:var(--ac);font-weight:700">['+p.wi+']</span> ':'';
+    h+='<div class="card">'+wTag+'<b>'+p.task+'</b> <span class="sm">작업중 (중단)</span><div class="sm">'+p.workers.join(", ")+' · 중단 '+tm(p.end)+'</div>'+
+    '<div class="chips" style="margin-top:8px"><button class="chip rs" data-id="'+p.id+'">이어서 시작</button><button class="chip dn" data-id="'+p.id+'">완료 처리</button></div></div>';
+  });
+  $("running").innerHTML=h;
+  document.querySelectorAll(".rs").forEach(function(b){b.onclick=function(){var id=+b.dataset.id;var i=data.paused.findIndex(function(p){return p.id===id});if(i<0)return;var p=data.paused.splice(i,1)[0];data.active.push({id:Date.now(),wi:p.wi||"",task:p.task,workers:p.workers,start:Date.now()});save();renderRun();};});
+  document.querySelectorAll(".dn").forEach(function(b){b.onclick=function(){var id=+b.dataset.id;var lg=data.log.find(function(l){return l.id===id});if(lg){lg.st="done";lg.doneAt=Date.now();}data.paused=data.paused.filter(function(p){return p.id!==id});save();renderRun();};});
+  document.querySelectorAll(".stop").forEach(function(b){b.onclick=function(){document.getElementById("ep"+b.dataset.id).classList.toggle("hide");};});
+  document.querySelectorAll(".fin").forEach(function(b){
+    b.onclick=function(){
+      var id=+b.dataset.id;
+      var i=data.active.findIndex(function(a){return a.id===id});
+      if(i<0)return;
+      var a=data.active.splice(i,1)[0];
+      var ev=new Date(document.getElementById("et"+id).value).getTime();
+      if(!ev||ev<a.start)ev=Math.max(Date.now(),a.start);
+      a.end=ev;a.st=b.classList.contains("wp")?"wip":"done";
+      if(a.st==="wip")data.paused.push({id:a.id,wi:a.wi||"",task:a.task,workers:a.workers,end:a.end});
+      data.log.push(a);save();renderRun();renderRep();
+    };
+  });
+}
+setInterval(function(){
+  document.querySelectorAll(".t[data-s]").forEach(function(e){e.textContent=dur(net(+e.dataset.s,Date.now()))});
+},1000);
+var PAL=["#16a34a","#f59e0b","#2563eb","#ec4899","#8b5cf6","#06b6d4","#ea580c"];
+function renderRep(){
+  var k=$("day").value;
+  var rows=data.log.filter(function(l){return dkey(l.start)===k}).sort(function(a,b){return a.start-b.start});
+  if(!rows.length){$("rep").innerHTML='<div class="card sm">이 날짜 기록이 없습니다.</div>';return}
+  var sum={},tot=0,totMH=0;
+  rows.forEach(function(l){
+    var d=net(l.start,l.end),mh=d*l.workers.length;
+    sum[l.task]=sum[l.task]||{d:0,mh:0};sum[l.task].d+=d;sum[l.task].mh+=mh;tot+=d;totMH+=mh;
+  });
+  var h='<div class="card"><div class="sec" style="margin-top:0">작업별 합계</div><table><tr><th>작업</th><th class="r">경과</th><th class="r">맨아워</th></tr>';
+  Object.keys(sum).forEach(function(t){h+='<tr><td>'+t+'</td><td class="r">'+hm(sum[t].d)+'</td><td class="r">'+hm(sum[t].mh)+'</td></tr>'});
+  h+='<tr class="sum"><td>합계</td><td class="r">'+hm(tot)+'</td><td class="r">'+hm(totMH)+'</td></tr></table></div>';
+  $("rep").innerHTML=h;
+  var grp={},order=[],cMap={},cIdx=0;
+  rows.forEach(function(l){
+    var key=l.wi||"미지정";
+    if(!grp[key]){grp[key]=[];order.push(key);cMap[key]=l.wi?PAL[cIdx++%PAL.length]:"#9ca3af";}
+    grp[key].push(l);
+  });
+  var head=document.createElement("div");
+  head.className="sec";head.style.paddingLeft="4px";
+  head.innerHTML='상세 기록 <span class="sm" style="font-weight:400">(시간 터치 시 수정)</span>';
+  $("rep").appendChild(head);
+  order.forEach(function(key){
+    var col=cMap[key];
+    var card=document.createElement("div");
+    card.className="card wi-card";card.style.borderLeftColor=col;
+    card.innerHTML='<div style="margin-bottom:6px"><span class="wi-badge" style="background:'+col+'">Work_In : '+key+'</span></div>';
+    var tb=document.createElement("table");
+    tb.innerHTML='<tr><th>작업/작업자</th><th class="r">시간</th><th></th></tr>';
+    grp[key].forEach(function(l){
+      var tr=document.createElement("tr");
+      var stTxt=(l.st==="wip"?"작업중 (중단)":(l.doneAt?"완료 처리 "+dkey(l.doneAt).slice(5)+" "+tm(l.doneAt):"완료"));
+      tr.innerHTML='<td>'+l.task+' <span class="sm">('+stTxt+')</span><div class="sm">'+l.workers.join(", ")+'</div></td>'+
+                   '<td class="r t-edit">'+tm(l.start)+'~'+tm(l.end)+'<div class="sm">'+dur(net(l.start,l.end))+'</div></td>'+
+                   '<td><button class="del" data-id="'+l.id+'">삭제</button></td>';
+      var edTr=document.createElement("tr");edTr.className="hide";
+      var edTd=document.createElement("td");edTd.colSpan=3;
+      var wiDate=(l.wi&&l.wi.length===4)?(new Date(l.start).getFullYear()+"-"+l.wi.slice(0,2)+"-"+l.wi.slice(2)):"";
+      edTd.innerHTML='<div class="edit-box"><div class="sm">Work_In (날짜 선택 → 4자리)</div>'+
+                     '<div class="chips" style="flex-wrap:nowrap;margin-top:4px;margin-bottom:8px"><input type="date" id="ew'+l.id+'" value="'+wiDate+'" style="padding:8px;font-size:14px"><button type="button" class="chip eclr" style="padding:8px 12px;font-size:14px">지움</button></div>'+
+                     '<div class="sm">시작 시간</div><input type="datetime-local" id="es'+l.id+'" value="'+lt(l.start)+'">'+
+                     '<div class="sm">종료 시간</div><input type="datetime-local" id="ee'+l.id+'" value="'+lt(l.end)+'">'+
+                     '<div class="edit-btns"><button class="esave" style="background:var(--ac);color:#fff">저장</button>'+
+                     '<button class="ecancel" style="background:var(--card);color:var(--tx);border:1px solid var(--bd)">취소</button></div></div>';
+      edTr.appendChild(edTd);
+      edTr.querySelector(".eclr").onclick=function(){document.getElementById("ew"+l.id).value=""};
+      tr.querySelector(".t-edit").onclick=function(){edTr.classList.toggle("hide")};
+      edTr.querySelector(".ecancel").onclick=function(){edTr.classList.add("hide")};
+      edTr.querySelector(".esave").onclick=function(){
+        var ewVal=document.getElementById("ew"+l.id).value;
+        var nw=ewVal?ewVal.slice(5).replace("-",""):"";
+        var ns=new Date(document.getElementById("es"+l.id).value).getTime();
+        var ne=new Date(document.getElementById("ee"+l.id).value).getTime();
+        if(!ns||!ne)return;
+        if(ne<ns){alert("종료 시간이 시작 시간보다 빠를 수 없습니다.");return;}
+        l.wi=nw;l.start=ns;l.end=ne;
+        var p=data.paused.find(function(x){return x.id===l.id});
+        if(p){p.wi=nw;p.end=ne;}
+        save();renderRun();renderRep();
+      };
+            tb.appendChild(tr);tb.appendChild(edTr);
+    });
+    card.appendChild(tb);$("rep").appendChild(card);
+  });
+  document.querySelectorAll(".del").forEach(function(b){
+    b.onclick=function(){
+      if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="확인";return}
+      data.log=data.log.filter(function(l){return l.id!==+b.dataset.id});save();renderRep();
+    };
+  });
+}
+var DL=null;
+try{if(window.claude&&claude.use)claude.use("downloads").then(function(d){DL=d}).catch(function(){});}catch(e){}
+var BRK=[[11*60+30,12*60+30],[17*60,17*60+30]];
+function net(s,e){
+  if(e<=s)return 0;
+  var tot=e-s;
+  var d=new Date(s);d.setHours(0,0,0,0);
+  while(d.getTime()<e){
+    BRK.forEach(function(b){var bs=d.getTime()+b[0]*60000,be=d.getTime()+b[1]*60000;var o=Math.min(e,be)-Math.max(s,bs);if(o>0)tot-=o;});
+    d.setDate(d.getDate()+1);
+  }
+  return tot;
+}
+function stat(l){return l.st==="wip"?"작업중(중단)":(l.doneAt?"완료 처리 "+dkey(l.doneAt).slice(5)+" "+tm(l.doneAt):"완료")}
+function csv(all){
+  var k=$("day").value;
+
+  var rows=data.log.filter(function(l){return all||dkey(l.start)===k}).sort(function(a,b){return a.start-b.start});
+  if(!rows.length){$("dmsg").textContent="저장할 기록이 없습니다.";return}
+  if(!DL){DL={save:function(o){return new Promise(function(res){var bl=new Blob([o.data],{type:"text/csv;charset=utf-8"});var u=URL.createObjectURL(bl);var a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000);res();})}};}
+  var out=["날짜,Work_In,작업,작업자,인원,시작,종료,경과(분),맨아워(분),상태"];
+  rows.forEach(function(l){var m=Math.round(net(l.start,l.end)/60000);out.push([dkey(l.start),l.wi||"",l.task,'"'+l.workers.join(", ")+'"',l.workers.length,tm(l.start),tm(l.end),m,m*l.workers.length,stat(l)].join(","))});
+  DL.save({filename:"manhour_"+(all?"all":k)+".csv",data:"\ufeff"+out.join("\r\n")}).then(function(){$("dmsg").textContent="저장했습니다."}).catch(function(e){$("dmsg").textContent=(e&&e.code==="declined")?"저장을 취소했습니다.":"저장하지 못했습니다."});
+}
+$("csvd").onclick=function(){csv(false)};$("csva").onclick=function(){csv(true)};
+function ensureDL(){if(!DL){DL={save:function(o){return new Promise(function(res){var bl=new Blob([o.data],{type:"application/octet-stream"});var u=URL.createObjectURL(bl);var a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000);res();})}};}return DL}
+$("bk").onclick=function(){ensureDL().save({filename:"manhour_backup.json",data:JSON.stringify(data)}).then(function(){$("dmsg").textContent="백업을 저장했습니다."}).catch(function(){$("dmsg").textContent="저장하지 못했습니다."});};
+$("rf").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var x=JSON.parse(r.result);var n=0;(x.log||[]).forEach(function(l){if(!data.log.some(function(q){return q.id===l.id})){data.log.push(l);n++}});(x.paused||[]).forEach(function(p){if(!data.paused.some(function(q){return q.id===p.id}))data.paused.push(p)});save();renderRun();renderRep();$("dmsg").textContent=n+"건을 불러왔습니다."}catch(e){$("dmsg").textContent="불러오지 못했습니다. 백업 파일을 확인해 주세요."}};r.readAsText(f);this.value="";};
+function tab(n){
+  $("v1").classList.toggle("hide",n!==1);$("v2").classList.toggle("hide",n!==2);
+  $("t1").classList.toggle("on",n===1);$("t2").classList.toggle("on",n===2);
+  if(n===2)renderRep();
+}
+$("t1").onclick=function(){tab(1)};$("t2").onclick=function(){tab(2)};
+$("stt").value=lt(Date.now());$("now").onclick=function(){$("stt").value=lt(Date.now())};
+$("day").value=dkey(Date.now());$("day").onchange=renderRep;
+$("wi-clr").onclick=function(){$("wi").value=""};
+
+chips("g1",TEF);chips("g2",S60);chips("gw",WK,true);draw();renderRun();
+</script>
+</body>
+</html>
+
