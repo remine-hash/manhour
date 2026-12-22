@@ -32,6 +32,8 @@ th,td{padding:7px 4px;border-bottom:1px solid var(--bd);text-align:left}
 th{color:var(--sub);font-weight:500}
 td.r,th.r{text-align:right}
 input[type=date],input[type=datetime-local],input[type=text]{width:100%;padding:10px;font-size:16px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx)}
+select{min-width:0;width:100%;padding:10px;font-size:14px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx)}
+.wi-inputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6px}
 .del{background:none;border:0;color:var(--rd);font-size:13px}
 .sum{font-weight:700}
 .sec{font-weight:700;margin:12px 0 4px}
@@ -54,7 +56,9 @@ input[type=date],input[type=datetime-local],input[type=text]{width:100%;padding:
     <div class="lbl">작업 선택</div>
     <div class="sec">Work_In</div>
         
-    <div class="chips" style="flex-wrap:nowrap"><input type="date" id="wi"><button class="chip" id="wi-clr" type="button">지움</button></div>
+    <div class="wi-inputs"><input type="date" id="wi"><select id="wi-pending" aria-label="WorkProcess 선택"><option value="">WorkProcess 선택</option></select></div>
+    <div class="sm" style="margin-top:5px">Work_In 날짜별 · 테프론 시작일 · 최근 작업</div>
+    <div class="chips"><button class="chip" id="wi-clr" type="button">Work_In 지움</button></div>
 
     <div class="sec">테프론</div>
     <div class="chips" id="g1"></div>
@@ -146,6 +150,7 @@ function renderRun(){
     '<div class="chips" style="margin-top:8px"><button class="chip rs" data-id="'+p.id+'">이어서 시작</button><button class="chip dn" data-id="'+p.id+'">완료 처리</button></div></div>';
   });
   $("running").innerHTML=h;
+  renderPendingWi();
   document.querySelectorAll(".end-time").forEach(function(e){e.oninput=e.onchange=function(){this.dataset.edited="true";};});
   document.querySelectorAll(".rs").forEach(function(b){b.onclick=function(){var id=+b.dataset.id;var i=data.paused.findIndex(function(p){return p.id===id});if(i<0)return;var p=data.paused.splice(i,1)[0];data.active.push({id:Date.now(),wi:p.wi||"",task:p.task,workers:p.workers,start:Date.now()});save();renderRun();};});
   document.querySelectorAll(".dn").forEach(function(b){b.onclick=function(){var id=+b.dataset.id;var lg=data.log.find(function(l){return l.id===id});if(lg){lg.st="done";lg.doneAt=Date.now();}data.paused=data.paused.filter(function(p){return p.id!==id});save();renderRun();};});
@@ -165,6 +170,54 @@ function renderRun(){
     };
   });
 }
+function renderPendingWi(){
+  var pending={},tefSet={};
+  TEF.forEach(function(task){tefSet[task]=true});
+  function getGroup(wi,time){
+    if(!wi)return null;
+    var year=new Date(time).getFullYear(),date=String(year)+"-"+wi.slice(0,2)+"-"+wi.slice(2);
+    if(!pending[date])pending[date]={wi:wi,date:date,latest:[],teflonStart:null,hasCompletedRework:false};
+    return pending[date];
+  }
+  function addRecent(group,item){
+    if(group&&!group.latest.some(function(existing){return item.id!==undefined&&existing.id===item.id}))group.latest.push(item);
+  }
+  data.log.forEach(function(l){
+    var group=getGroup(l.wi,l.start);
+    if(!group)return;
+    var completed=l.st!=="wip";
+    if(l.task==="60 리워크"&&completed)group.hasCompletedRework=true;
+    if(tefSet[l.task]&&(!group.teflonStart||l.start<group.teflonStart))group.teflonStart=l.start;
+    addRecent(group,{id:l.id,task:l.task,time:l.doneAt||l.end||l.start});
+  });
+  data.active.forEach(function(a){addRecent(getGroup(a.wi,a.start),{id:a.id,task:a.task,time:a.start});});
+  data.paused.forEach(function(p){addRecent(getGroup(p.wi,p.end),{id:p.id,task:p.task,time:p.end});});
+
+  var select=$("wi-pending"),previous=select.value;
+  select.innerHTML="";
+  var placeholder=document.createElement("option");
+  placeholder.value="";placeholder.textContent="WorkProcess 선택";
+  select.appendChild(placeholder);
+  Object.keys(pending).filter(function(key){
+    return !pending[key].hasCompletedRework&&pending[key].latest.length;
+  }).sort(function(a,b){
+    return pending[b].date.localeCompare(pending[a].date);
+  }).forEach(function(key){
+    var group=pending[key];
+    group.latest.sort(function(a,b){return b.time-a.time});
+    var option=document.createElement("option");
+    option.value=key;
+    option.dataset.date=group.date;
+    option.textContent=group.wi+" "+group.latest[0].task;
+    select.appendChild(option);
+  });
+  if(pending[previous])select.value=previous;
+}
+$("wi-pending").onchange=function(){
+  var option=this.options[this.selectedIndex];
+  if(!this.value||!option)return;
+  $("wi").value=option.dataset.date||"";
+};
 setInterval(function(){
   var now=Date.now();
   if(!$("stt").dataset.edited)$("stt").value=lt(now);
@@ -240,7 +293,7 @@ function renderRep(){
   document.querySelectorAll(".del").forEach(function(b){
     b.onclick=function(){
       if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="확인";return}
-      data.log=data.log.filter(function(l){return l.id!==+b.dataset.id});save();renderRep();
+      data.log=data.log.filter(function(l){return l.id!==+b.dataset.id});save();renderRun();renderRep();
     };
   });
 }
