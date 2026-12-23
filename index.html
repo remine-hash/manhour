@@ -481,10 +481,9 @@ function renderRep(){
       var edTr=document.createElement("tr");edTr.className="hide";
       var edTd=document.createElement("td");edTd.colSpan=3;
       var wiDate=(l.wi&&l.wi.length===4)?(new Date(l.start).getFullYear()+"-"+l.wi.slice(0,2)+"-"+l.wi.slice(2)):"";
-      var qtyField=l.task==="테프론 마스킹"?'<div class="sm">수량</div><input type="number" id="eq'+l.id+'" inputmode="numeric" min="0" placeholder="수량" value="'+(l.qty||"")+'">':"";
       edTd.innerHTML='<div class="edit-box"><div class="sm">Work_In (날짜 선택 → 4자리)</div>'+
                      '<div class="chips" style="flex-wrap:nowrap;margin-top:4px;margin-bottom:8px"><input type="date" id="ew'+l.id+'" value="'+wiDate+'" style="padding:8px;font-size:14px"><button type="button" class="chip eclr" style="padding:8px 12px;font-size:14px">지움</button></div>'+
-                     qtyField+
+                     '<div class="sm">수량</div><input type="number" id="eq'+l.id+'" inputmode="numeric" min="0" placeholder="수량" value="'+(l.qty||"")+'">'+
                      '<div class="sm">시작 시간</div><input type="datetime-local" id="es'+l.id+'" value="'+lt(l.start)+'">'+
                      '<div class="sm">종료 시간</div><input type="datetime-local" id="ee'+l.id+'" value="'+lt(l.end)+'">'+
                      '<div class="edit-btns"><button class="esave" style="background:var(--ac);color:#fff">저장</button>'+
@@ -496,7 +495,7 @@ function renderRep(){
       edTr.querySelector(".esave").onclick=function(){
         var ewVal=document.getElementById("ew"+l.id).value;
         var nw=ewVal?ewVal.slice(5).replace("-",""):"";
-        var nq=l.task==="테프론 마스킹"?document.getElementById("eq"+l.id).value.trim():l.qty||"";
+        var nq=document.getElementById("eq"+l.id).value.trim();
         var ns=new Date(document.getElementById("es"+l.id).value).getTime();
         var ne=new Date(document.getElementById("ee"+l.id).value).getTime();
         if(!ns||!ne)return;
