@@ -386,30 +386,25 @@ function renderWiCal(groups,cMap){
       sel.items.forEach(function(it){
         var tk=it.task;
         if(!tMap[tk]){
-          tMap[tk]={task:tk,workers:[],wSet:{},qtys:[],qSet:{},mh:0,cnt:0,hasActive:false,hasWip:false,doneAt:null,lastStart:it.start};
+          tMap[tk]={task:tk,segs:[],segSet:{},mh:0};
           tOrder.push(tk);
         }
         var g=tMap[tk];
-        g.cnt++;
-        if(it.start>=g.lastStart)g.lastStart=it.start;
-        (it.workers||[]).forEach(function(w){if(!g.wSet[w]){g.wSet[w]=true;g.workers.push(w);}});
-        if(it.qty&&!g.qSet[it.qty]){g.qSet[it.qty]=true;g.qtys.push(it.qty);}
-        if(it.st==="active")g.hasActive=true;
-        else if(it.st==="wip")g.hasWip=true;
-        if(it.doneAt&&(!g.doneAt||it.doneAt>g.doneAt))g.doneAt=it.doneAt;
+        var endMs=it.end||nowMs;
+        var seg=dkey(it.start)+" "+tm(it.start)+"~"+tm(endMs);
+        if(!g.segSet[seg]){
+          g.segSet[seg]=true;
+          g.segs.push(seg);
+        }
         if(it.kind!=="paused"){
           var durMs=net(it.start,it.end||nowMs);
           g.mh+=durMs*((it.workers&&it.workers.length)||0);
         }
       });
-      h+='<table><tr><th>작업/작업자</th><th class="r">맨아워</th></tr>';
+      h+='<table><tr><th>일자/시간</th><th class="r">맨아워</th></tr>';
       tOrder.forEach(function(tk){
         var mg=tMap[tk];
-        var st=mg.hasActive?"진행중":(mg.hasWip?"작업중(중단)":(mg.cnt===1&&mg.doneAt?"완료 처리 "+dkey(mg.doneAt).slice(5):"완료"));
-        var cntTxt=mg.cnt>1?' · '+mg.cnt+'회':'';
-        var dk=dkey(mg.lastStart);
-        var qTxt=mg.qtys.length?' · 수량 '+mg.qtys.join(", "):'';
-        h+='<tr data-jump="'+dk+'" style="cursor:pointer"><td>'+mg.task+' <span class="sm">('+st+cntTxt+')</span><div class="sm">'+mg.workers.join(", ")+qTxt+'</div></td><td class="r">'+hm(mg.mh)+'</td></tr>';
+        h+='<tr><td><b>'+mg.task+'</b><div class="sm">'+mg.segs.join("<br>")+'</div></td><td class="r">'+hm(mg.mh)+'</td></tr>';
       });
       h+='</table>';
     }
