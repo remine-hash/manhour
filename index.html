@@ -31,7 +31,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:7px 4px;border-bottom:1px solid var(--bd);text-align:left}
 th{color:var(--sub);font-weight:500}
 td.r,th.r{text-align:right}
-input[type=date],input[type=datetime-local],input[type=text]{width:100%;padding:10px;font-size:16px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx)}
+input[type=date],input[type=datetime-local],input[type=text],input[type=number]{width:100%;padding:10px;font-size:16px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx)}
 select{min-width:0;width:100%;padding:10px;font-size:14px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx)}
 .wi-inputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6px}
 .del{background:none;border:0;color:var(--rd);font-size:13px}
@@ -40,7 +40,7 @@ select{min-width:0;width:100%;padding:10px;font-size:14px;border:1px solid var(-
 .hide{display:none}
 .t-edit{cursor:pointer;text-decoration:underline;text-decoration-style:dashed;text-underline-offset:3px}
 .edit-box{background:var(--bg);padding:10px;border-radius:10px;margin:4px 0}
-.edit-box input[type=datetime-local],.edit-box input[type=text]{padding:8px;font-size:14px;margin-top:4px;margin-bottom:8px}
+.edit-box input[type=datetime-local],.edit-box input[type=text],.edit-box input[type=number]{padding:8px;font-size:14px;margin-top:4px;margin-bottom:8px}
 .edit-btns{display:flex;gap:6px;margin-top:4px}
 .edit-btns button{flex:1;padding:8px;border:0;border-radius:8px;font-size:14px;font-weight:600}
 .wi-card{border-left-width:6px;border-left-style:solid}
@@ -72,7 +72,7 @@ select{min-width:0;width:100%;padding:10px;font-size:14px;border:1px solid var(-
         
     <div class="wi-inputs"><input type="date" id="wi"><select id="wi-pending" aria-label="WorkProcess 선택"><option value="">WorkProcess 선택</option></select></div>
     <div class="sm" style="margin-top:5px">Work_In 날짜별 · 테프론 시작일 · 최근 작업</div>
-    <div class="chips"><button class="chip" id="wi-clr" type="button">Work_In 지움</button></div>
+    <div class="chips" style="flex-wrap:nowrap;align-items:center"><button class="chip" id="wi-clr" type="button" style="flex:0 0 auto;white-space:nowrap">Work_In 지움</button><input type="number" id="qty" inputmode="numeric" min="0" placeholder="수량" style="flex:1;min-width:0;padding:8px 10px;font-size:15px"></div>
 
     <div class="sec">테프론</div>
     <div class="chips" id="g1"></div>
@@ -141,10 +141,12 @@ function draw(){
 $("start").onclick=function(){
   var sv=$("stt").dataset.edited?new Date($("stt").value).getTime():Date.now();if(!sv)sv=Date.now();
   var wiv=$("wi").value?$("wi").value.slice(5).replace("-",""):"";
-  data.active.push({id:Date.now(),wi:wiv,task:selTask,workers:selW.slice(),start:sv});
+  var qv=$("qty").value.trim();
+  data.active.push({id:Date.now(),wi:wiv,qty:qv,task:selTask,workers:selW.slice(),start:sv});
   $("stt").value=lt(Date.now());
   $("stt").dataset.edited="";
   $("wi").value="";
+  $("qty").value="";
   selTask=null;selW=[];save();draw();renderRun();
 };
 
@@ -153,7 +155,8 @@ function renderRun(){
   var h="";
   data.active.forEach(function(a){
     var wTag=a.wi?'<span class="sm" style="color:var(--ac);font-weight:700">['+a.wi+']</span> ':'';
-    h+='<div class="card"><div class="run"><div>'+wTag+'<b>'+a.task+'</b><div class="sm">'+a.workers.join(", ")+' ('+a.workers.length+'명) · 시작 '+tm(a.start)+'</div></div></div>'+
+    var qTag=a.qty?' · 수량 '+a.qty:'';
+    h+='<div class="card"><div class="run"><div>'+wTag+'<b>'+a.task+'</b><div class="sm">'+a.workers.join(", ")+' ('+a.workers.length+'명)'+qTag+' · 시작 '+tm(a.start)+'</div></div></div>'+
     '<div class="run" style="margin-top:8px"><div class="t" data-s="'+a.start+'">'+dur(net(a.start,Date.now()))+'</div><button class="stop" data-id="'+a.id+'">종료</button></div>'+
     '<div class="hide" id="ep'+a.id+'" style="margin-top:10px"><div class="sm">종료 시간</div><input type="datetime-local" class="end-time" id="et'+a.id+'" value="'+lt(Date.now())+'">'+
     '<button class="go fin" style="background:var(--rd)" data-id="'+a.id+'">종료 확정</button>'+
@@ -161,13 +164,14 @@ function renderRun(){
   });
   data.paused.forEach(function(p){
     var wTag=p.wi?'<span class="sm" style="color:var(--ac);font-weight:700">['+p.wi+']</span> ':'';
-    h+='<div class="card">'+wTag+'<b>'+p.task+'</b> <span class="sm">작업중 (중단)</span><div class="sm">'+p.workers.join(", ")+' · 중단 '+tm(p.end)+'</div>'+
+    var qTag=p.qty?' · 수량 '+p.qty:'';
+    h+='<div class="card">'+wTag+'<b>'+p.task+'</b> <span class="sm">작업중 (중단)</span><div class="sm">'+p.workers.join(", ")+qTag+' · 중단 '+tm(p.end)+'</div>'+
     '<div class="chips" style="margin-top:8px"><button class="chip rs" data-id="'+p.id+'">이어서 시작</button><button class="chip dn" data-id="'+p.id+'">완료 처리</button></div></div>';
   });
   $("running").innerHTML=h;
   renderPendingWi();
   document.querySelectorAll(".end-time").forEach(function(e){e.oninput=e.onchange=function(){this.dataset.edited="true";};});
-  document.querySelectorAll(".rs").forEach(function(b){b.onclick=function(){var id=+b.dataset.id;var i=data.paused.findIndex(function(p){return p.id===id});if(i<0)return;var p=data.paused.splice(i,1)[0];data.active.push({id:Date.now(),wi:p.wi||"",task:p.task,workers:p.workers,start:Date.now()});save();renderRun();};});
+  document.querySelectorAll(".rs").forEach(function(b){b.onclick=function(){var id=+b.dataset.id;var i=data.paused.findIndex(function(p){return p.id===id});if(i<0)return;var p=data.paused.splice(i,1)[0];data.active.push({id:Date.now(),wi:p.wi||"",qty:p.qty||"",task:p.task,workers:p.workers,start:Date.now()});save();renderRun();};});
   document.querySelectorAll(".dn").forEach(function(b){b.onclick=function(){var id=+b.dataset.id;var lg=data.log.find(function(l){return l.id===id});if(lg){lg.st="done";lg.doneAt=Date.now();}data.paused=data.paused.filter(function(p){return p.id!==id});save();renderRun();};});
   document.querySelectorAll(".stop").forEach(function(b){b.onclick=function(){document.getElementById("ep"+b.dataset.id).classList.toggle("hide");};});
   document.querySelectorAll(".fin").forEach(function(b){
@@ -180,7 +184,7 @@ function renderRun(){
       var ev=endInput.dataset.edited?new Date(endInput.value).getTime():Date.now();
       if(!ev||ev<a.start)ev=Math.max(Date.now(),a.start);
       a.end=ev;a.st=b.classList.contains("wp")?"wip":"done";
-      if(a.st==="wip")data.paused.push({id:a.id,wi:a.wi||"",task:a.task,workers:a.workers,end:a.end});
+      if(a.st==="wip")data.paused.push({id:a.id,wi:a.wi||"",qty:a.qty||"",task:a.task,workers:a.workers,end:a.end});
       data.log.push(a);save();renderRun();renderRep();
     };
   });
@@ -292,18 +296,18 @@ function collectWiGroups(){
     var g=ensure(l.wi,l.start);
     if(!g)return;
     if(l.task==="60 리워크"&&l.st!=="wip")g.hasCompletedRework=true;
-    pushItem(g,{id:l.id,task:l.task,workers:l.workers||[],start:l.start,end:l.end||l.start,doneAt:l.doneAt,st:l.st||"done",kind:"log"},true);
+    pushItem(g,{id:l.id,qty:l.qty||"",task:l.task,workers:l.workers||[],start:l.start,end:l.end||l.start,doneAt:l.doneAt,st:l.st||"done",kind:"log"},true);
   });
   data.active.forEach(function(a){
     var g=ensure(a.wi,a.start);
     if(!g)return;
-    pushItem(g,{id:a.id,task:a.task,workers:a.workers||[],start:a.start,end:now,st:"active",kind:"active"},true);
+    pushItem(g,{id:a.id,qty:a.qty||"",task:a.task,workers:a.workers||[],start:a.start,end:now,st:"active",kind:"active"},true);
   });
   data.paused.forEach(function(p){
     if(p.id!==undefined&&logIds[p.id])return;
     var g=ensure(p.wi,p.end);
     if(!g)return;
-    pushItem(g,{id:p.id,task:p.task,workers:p.workers||[],start:p.end,end:p.end,st:"wip",kind:"paused"},false);
+    pushItem(g,{id:p.id,qty:p.qty||"",task:p.task,workers:p.workers||[],start:p.end,end:p.end,st:"wip",kind:"paused"},false);
   });
   var list=Object.keys(map).map(function(k){
     var g=map[k];
@@ -382,7 +386,8 @@ function renderWiCal(groups,cMap){
       sel.items.forEach(function(it){
         var st=it.st==="active"?"진행중":(it.st==="wip"?"작업중(중단)":(it.doneAt?"완료 처리 "+dkey(it.doneAt).slice(5):"완료"));
         var dk=dkey(it.start);
-        h+='<tr data-jump="'+dk+'" style="cursor:pointer"><td>'+it.task+' <span class="sm">('+st+')</span><div class="sm">'+it.workers.join(", ")+'</div></td><td class="r">'+dk.slice(5)+' '+tm(it.start)+(it.st==="active"?"~":("~"+tm(it.end)))+'</td></tr>';
+        var qTxt=it.qty?' · 수량 '+it.qty:'';
+        h+='<tr data-jump="'+dk+'" style="cursor:pointer"><td>'+it.task+' <span class="sm">('+st+')</span><div class="sm">'+it.workers.join(", ")+qTxt+'</div></td><td class="r">'+dk.slice(5)+' '+tm(it.start)+(it.st==="active"?"~":("~"+tm(it.end)))+'</td></tr>';
       });
       h+='</table>';
     }
@@ -452,7 +457,8 @@ function renderRep(){
     grp[key].forEach(function(l){
       var tr=document.createElement("tr");
       var stTxt=(l.st==="wip"?"작업중 (중단)":(l.doneAt?"완료 처리 "+dkey(l.doneAt).slice(5)+" "+tm(l.doneAt):"완료"));
-      tr.innerHTML='<td>'+l.task+' <span class="sm">('+stTxt+')</span><div class="sm">'+l.workers.join(", ")+'</div></td>'+
+      var qTxt=l.qty?' · 수량 '+l.qty:'';
+      tr.innerHTML='<td>'+l.task+' <span class="sm">('+stTxt+')</span><div class="sm">'+l.workers.join(", ")+qTxt+'</div></td>'+
                    '<td class="r t-edit">'+tm(l.start)+'~'+tm(l.end)+'<div class="sm">'+dur(net(l.start,l.end))+'</div></td>'+
                    '<td><button class="del" data-id="'+l.id+'">삭제</button></td>';
       var edTr=document.createElement("tr");edTr.className="hide";
@@ -460,6 +466,7 @@ function renderRep(){
       var wiDate=(l.wi&&l.wi.length===4)?(new Date(l.start).getFullYear()+"-"+l.wi.slice(0,2)+"-"+l.wi.slice(2)):"";
       edTd.innerHTML='<div class="edit-box"><div class="sm">Work_In (날짜 선택 → 4자리)</div>'+
                      '<div class="chips" style="flex-wrap:nowrap;margin-top:4px;margin-bottom:8px"><input type="date" id="ew'+l.id+'" value="'+wiDate+'" style="padding:8px;font-size:14px"><button type="button" class="chip eclr" style="padding:8px 12px;font-size:14px">지움</button></div>'+
+                     '<div class="sm">수량</div><input type="number" id="eq'+l.id+'" inputmode="numeric" min="0" placeholder="수량" value="'+(l.qty||"")+'">'+
                      '<div class="sm">시작 시간</div><input type="datetime-local" id="es'+l.id+'" value="'+lt(l.start)+'">'+
                      '<div class="sm">종료 시간</div><input type="datetime-local" id="ee'+l.id+'" value="'+lt(l.end)+'">'+
                      '<div class="edit-btns"><button class="esave" style="background:var(--ac);color:#fff">저장</button>'+
@@ -471,13 +478,14 @@ function renderRep(){
       edTr.querySelector(".esave").onclick=function(){
         var ewVal=document.getElementById("ew"+l.id).value;
         var nw=ewVal?ewVal.slice(5).replace("-",""):"";
+        var nq=document.getElementById("eq"+l.id).value.trim();
         var ns=new Date(document.getElementById("es"+l.id).value).getTime();
         var ne=new Date(document.getElementById("ee"+l.id).value).getTime();
         if(!ns||!ne)return;
         if(ne<ns){alert("종료 시간이 시작 시간보다 빠를 수 없습니다.");return;}
-        l.wi=nw;l.start=ns;l.end=ne;
+        l.wi=nw;l.qty=nq;l.start=ns;l.end=ne;
         var p=data.paused.find(function(x){return x.id===l.id});
-        if(p){p.wi=nw;p.end=ne;}
+        if(p){p.wi=nw;p.qty=nq;p.end=ne;}
         save();renderRun();renderRep();
       };
             tb.appendChild(tr);tb.appendChild(edTr);
@@ -512,8 +520,8 @@ function csv(all){
   var rows=data.log.filter(function(l){return all||dkey(l.start)===k}).sort(function(a,b){return a.start-b.start});
   if(!rows.length){$("dmsg").textContent="저장할 기록이 없습니다.";return}
   if(!DL){DL={save:function(o){return new Promise(function(res){var bl=new Blob([o.data],{type:"text/csv;charset=utf-8"});var u=URL.createObjectURL(bl);var a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000);res();})}};}
-  var out=["날짜,Work_In,작업,작업자,인원,시작,종료,경과(분),맨아워(분),상태"];
-  rows.forEach(function(l){var m=Math.round(net(l.start,l.end)/60000);out.push([dkey(l.start),l.wi||"",l.task,'"'+l.workers.join(", ")+'"',l.workers.length,tm(l.start),tm(l.end),m,m*l.workers.length,stat(l)].join(","))});
+  var out=["날짜,Work_In,수량,작업,작업자,인원,시작,종료,경과(분),맨아워(분),상태"];
+  rows.forEach(function(l){var m=Math.round(net(l.start,l.end)/60000);out.push([dkey(l.start),l.wi||"",l.qty||"",l.task,'"'+l.workers.join(", ")+'"',l.workers.length,tm(l.start),tm(l.end),m,m*l.workers.length,stat(l)].join(","))});
   DL.save({filename:"manhour_"+(all?"all":k)+".csv",data:"\ufeff"+out.join("\r\n")}).then(function(){$("dmsg").textContent="저장했습니다."}).catch(function(e){$("dmsg").textContent=(e&&e.code==="declined")?"저장을 취소했습니다.":"저장하지 못했습니다."});
 }
 $("csvd").onclick=function(){csv(false)};$("csva").onclick=function(){csv(true)};
