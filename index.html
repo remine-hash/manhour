@@ -264,9 +264,7 @@ function resolveWiDate(wi,refTime){
   return best?dkey(best.getTime()):null;
 }
 function collectWiGroups(){
-  var map={},tefSet={},s60Set={},logIds={},now=Date.now(),todayS=dayStart(now);
-  TEF.forEach(function(t){tefSet[t]=true});
-  S60.forEach(function(t){s60Set[t]=true});
+  var map={},logIds={},now=Date.now(),todayS=dayStart(now);
   function ensure(wi,refTime){
     var key=resolveWiDate(wi,refTime);
     if(!key)return null;
@@ -280,8 +278,8 @@ function collectWiGroups(){
     var ts=dayStart(item.start),te=dayStart(item.doneAt||item.end||item.start);
     if(ts<g.s)g.s=ts;
     if(te>g.e)g.e=te;
-    if(tefSet[item.task])g.tefDays[ts]=true;
-    if(s60Set[item.task])g.s60Days[ts]=true;
+    if(item.task==="테프론 스프레이")g.tefDays[ts]=true;
+    if(item.task==="60 스프레이")g.s60Days[ts]=true;
     if(countTime){
       var d=net(item.start,item.end||now);
       g.totalDur+=d;
@@ -371,7 +369,7 @@ function renderWiCal(groups,cMap){
     });
     h+='</div>';
   }
-  h+='<div class="sm" style="margin-top:6px">막대: Work_In → 완료/오늘 (흰색 ▶▶: 테프론, 빨간색 ▶▶: 60 · 60 리워크 완료 시 종료)</div></div>';
+  h+='<div class="sm" style="margin-top:6px">막대: Work_In → 완료/오늘 (흰색 ▶▶: 테프론 스프레이, 빨간색 ▶▶: 60 스프레이 · 60 리워크 완료 시 종료)</div></div>';
   var sel=selWiKey?groups.filter(function(g){return g.key===selWiKey})[0]:null;
   if(sel){
     var scol=cMap[sel.key]||"#2563eb";
