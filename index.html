@@ -155,14 +155,10 @@ $("start").onclick=function(){
 
 function renderRun(){
   var h="";
-  var runCols={},runColIdx=0;
-  function wiCol(wi){
-    if(!wi)return "#9ca3af";
-    if(!runCols[wi]){runCols[wi]=PAL[runColIdx%PAL.length];runColIdx++;}
-    return runCols[wi];
-  }
+  var wiCMap=buildWiColorMap(collectWiGroups());
+  function wiCol(wi,ref){var k=resolveWiDate(wi,ref);return (k&&wiCMap[k])||"#9ca3af";}
   data.active.forEach(function(a){
-    var acol=wiCol(a.wi);
+    var acol=wiCol(a.wi,a.start);
     var wTag=a.wi?'<span class="wi-badge" style="background:'+acol+'">'+a.wi+'</span> ':'';
     var qTag=a.qty?' · 수량 '+a.qty:'';
     h+='<div class="card wi-card" style="border-left-color:'+acol+'"><div class="run"><div>'+wTag+'<b>'+a.task+'</b><div class="sm">'+a.workers.join(", ")+' ('+a.workers.length+'명)'+qTag+' · 시작 '+tm(a.start)+'</div></div></div>'+
@@ -172,7 +168,7 @@ function renderRun(){
     '<button class="go fin wp" style="background:#d97706" data-id="'+a.id+'">작업중 (다른 작업으로 이동)</button></div></div>';
   });
   data.paused.forEach(function(p){
-    var pcol=wiCol(p.wi);
+    var pcol=wiCol(p.wi,p.end);
     var wTag=p.wi?'<span class="wi-badge" style="background:'+pcol+'">'+p.wi+'</span> ':'';
     var qTag=p.qty?' · 수량 '+p.qty:'';
     h+='<div class="card wi-card" style="border-left-color:'+pcol+'">'+wTag+'<b>'+p.task+'</b> <span class="sm">작업중 (중단)</span><div class="sm">'+p.workers.join(", ")+qTag+' · 중단 '+tm(p.end)+'</div>'+
