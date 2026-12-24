@@ -44,6 +44,8 @@ select{min-width:0;width:100%;padding:10px;font-size:14px;border:1px solid var(-
 .edit-btns{display:flex;gap:6px;margin-top:4px}
 .edit-btns button{flex:1;padding:8px;border:0;border-radius:8px;font-size:14px;font-weight:600}
 .wi-card{border-left-width:6px;border-left-style:solid}
+.task-toggle{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.task-toggle .arr{display:inline-block;margin-left:6px;font-size:12px;color:var(--sub)}
 .wi-badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;color:#fff;margin-right:6px}
 .mnav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .mnav button{padding:8px 16px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-size:15px;cursor:pointer}
@@ -404,7 +406,11 @@ function renderWiCal(groups,cMap){
       h+='<table><tr><th>일자/시간</th><th class="r">맨아워</th></tr>';
       tOrder.forEach(function(tk){
         var mg=tMap[tk];
-        h+='<tr><td><b>'+mg.task+'</b><div class="sm">'+mg.segs.join("<br>")+'</div></td><td class="r">'+hm(mg.mh)+'</td></tr>';
+        if(mg.segs.length>1){
+          h+='<tr><td><b class="task-toggle" data-task-toggle>'+mg.task+' <span class="sm">('+mg.segs.length+'회)</span><span class="arr">▸</span></b><div class="sm hide" data-task-segs>'+mg.segs.join("<br>")+'</div></td><td class="r">'+hm(mg.mh)+'</td></tr>';
+        }else{
+          h+='<tr><td><b>'+mg.task+'</b><div class="sm">'+mg.segs.join("<br>")+'</div></td><td class="r">'+hm(mg.mh)+'</td></tr>';
+        }
       });
       h+='</table>';
     }
@@ -422,6 +428,13 @@ function renderWiCal(groups,cMap){
     el.onclick=function(){
       selWiKey=(selWiKey===el.dataset.wi)?null:el.dataset.wi;
       renderWiCal();
+    };
+  });
+  wrap.querySelectorAll("[data-task-toggle]").forEach(function(el){
+    el.onclick=function(){
+      var segs=el.parentNode.querySelector("[data-task-segs]");
+      var open=segs.classList.toggle("hide")===false;
+      el.querySelector(".arr").textContent=open?"▾":"▸";
     };
   });
   var cb=$("wiCalClose");
