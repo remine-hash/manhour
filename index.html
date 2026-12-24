@@ -155,19 +155,23 @@ $("start").onclick=function(){
 
 function renderRun(){
   var h="";
+  var wiCMap=buildWiColorMap(collectWiGroups());
+  function wiCol(wi,ref){var k=resolveWiDate(wi,ref);return (k&&wiCMap[k])||"#9ca3af";}
   data.active.forEach(function(a){
-    var wTag=a.wi?'<span class="sm" style="color:var(--ac);font-weight:700">['+a.wi+']</span> ':'';
+    var acol=wiCol(a.wi,a.start);
+    var wTag=a.wi?'<span class="wi-badge" style="background:'+acol+'">'+a.wi+'</span> ':'';
     var qTag=a.qty?' · 수량 '+a.qty:'';
-    h+='<div class="card"><div class="run"><div>'+wTag+'<b>'+a.task+'</b><div class="sm">'+a.workers.join(", ")+' ('+a.workers.length+'명)'+qTag+' · 시작 '+tm(a.start)+'</div></div></div>'+
+    h+='<div class="card wi-card" style="border-left-color:'+acol+'"><div class="run"><div>'+wTag+'<b>'+a.task+'</b><div class="sm">'+a.workers.join(", ")+' ('+a.workers.length+'명)'+qTag+' · 시작 '+tm(a.start)+'</div></div></div>'+
     '<div class="run" style="margin-top:8px"><div class="t" data-s="'+a.start+'">'+dur(net(a.start,Date.now()))+'</div><button class="stop" data-id="'+a.id+'">종료</button></div>'+
     '<div class="hide" id="ep'+a.id+'" style="margin-top:10px"><div class="sm">종료 시간</div><input type="datetime-local" class="end-time" id="et'+a.id+'" value="'+lt(Date.now())+'">'+
     '<button class="go fin" style="background:var(--rd)" data-id="'+a.id+'">종료 확정</button>'+
     '<button class="go fin wp" style="background:#d97706" data-id="'+a.id+'">작업중 (다른 작업으로 이동)</button></div></div>';
   });
   data.paused.forEach(function(p){
-    var wTag=p.wi?'<span class="sm" style="color:var(--ac);font-weight:700">['+p.wi+']</span> ':'';
+    var pcol=wiCol(p.wi,p.end);
+    var wTag=p.wi?'<span class="wi-badge" style="background:'+pcol+'">'+p.wi+'</span> ':'';
     var qTag=p.qty?' · 수량 '+p.qty:'';
-    h+='<div class="card">'+wTag+'<b>'+p.task+'</b> <span class="sm">작업중 (중단)</span><div class="sm">'+p.workers.join(", ")+qTag+' · 중단 '+tm(p.end)+'</div>'+
+    h+='<div class="card wi-card" style="border-left-color:'+pcol+'">'+wTag+'<b>'+p.task+'</b> <span class="sm">작업중 (중단)</span><div class="sm">'+p.workers.join(", ")+qTag+' · 중단 '+tm(p.end)+'</div>'+
     '<div class="chips" style="margin-top:8px"><button class="chip rs" data-id="'+p.id+'">이어서 시작</button><button class="chip dn" data-id="'+p.id+'">완료 처리</button></div></div>';
   });
   $("running").innerHTML=h;
