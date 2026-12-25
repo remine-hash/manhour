@@ -61,6 +61,31 @@ select{min-width:0;width:100%;padding:10px;font-size:14px;border:1px solid var(-
 .wi-mark{height:17px;margin:1px;padding:0 2px;display:flex;align-items:center;pointer-events:none;z-index:1}
 .wi-pill{background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.75);font-size:8px;letter-spacing:-1.5px;line-height:11px;padding:0 3px 0 2px;border-radius:4px}
 .wi-dot{width:5px;height:5px;border-radius:99px;border:1px solid rgba(0,0,0,.45)}
+
+#reportWrap{display:none;position:fixed;inset:0;background:#fff;color:#111;z-index:50;overflow:auto;padding:14px}
+#reportBar{display:flex;gap:8px;margin-bottom:12px}
+#reportBar button{flex:1;padding:13px;font-size:16px;font-weight:700;border-radius:10px;border:1px solid #ccc;background:#f4f5f7}
+#reportBar .pri{background:#2563eb;color:#fff;border-color:#2563eb}
+.rep-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rep-head h2{margin:0;font-size:24px}
+.rep-head .sub2{color:#555;font-size:14px}
+.rep-head .tot{font-weight:800}
+table.rep{border-collapse:collapse;width:100%;margin-top:12px;font-size:12px}
+table.rep th,table.rep td{border:1px solid #d7dbe0;padding:5px;vertical-align:top}
+table.rep th{background:#1f2937;color:#fff;font-size:13px;padding:8px 4px}
+table.rep td.wi{color:#fff;text-align:center;vertical-align:middle;width:86px}
+table.rep td.wi b{font-size:20px;display:block}
+.rep-item{border:1.5px solid;border-left-width:6px;border-radius:6px;padding:4px 6px;margin-bottom:4px;background:#fff}
+.rep-item b{display:block;font-size:11.5px}
+.rep-empty{color:#bbb;text-align:center;padding-top:14px}
+.rep-foot{color:#666;font-size:12px;margin-top:10px;display:flex;justify-content:space-between}
+@page{size:A4 landscape;margin:8mm}
+@media print{
+  body>*{display:none!important}
+  #reportWrap{display:block!important;position:static;overflow:visible;padding:0}
+  #reportBar{display:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -97,6 +122,7 @@ select{min-width:0;width:100%;padding:10px;font-size:14px;border:1px solid var(-
       <button class="chip" id="csva">전체 CSV 저장</button>
       <button class="chip" id="bk">백업 저장</button>
       <label class="chip" for="rf">백업 불러오기</label>
+      <button class="chip" id="reportBtn">보고서</button>
       <input type="file" id="rf" accept=".json,application/json" class="hide">
     </div>
     <div class="sm" style="margin-top:6px">점심 11:30~12:30, 저녁 17:00~17:30은 맨아워에서 제외됩니다.</div>
@@ -106,6 +132,11 @@ select{min-width:0;width:100%;padding:10px;font-size:14px;border:1px solid var(-
   <div id="wiCalWrap"></div>
 </div>
 
+
+<div id="reportWrap">
+  <div id="reportBar"><button class="pri" id="reportPdf">PDF로 저장 (인쇄)</button><button id="reportClose">닫기</button></div>
+  <div id="reportBody"></div>
+</div>
 <script>
 var TEF=["테프론 마스킹","테프론 준비작업","테프론 스프레이","테프론 디마스킹"];
 var S60=["60 마스킹","60 준비작업","60 스프레이","60 디마스킹","60 터치업","60 리워크"];
@@ -457,7 +488,7 @@ function renderRep(){
   var groups=collectWiGroups();
   var wiCMap=buildWiColorMap(groups);
   var rows=data.log.filter(function(l){return dkey(l.start)===k}).sort(function(a,b){return a.start-b.start});
-  if(!rows.length){$("rep").innerHTML='<div class="card sm">이 날짜 기록이 없습니다.</div>';renderWiCal(groups,wiCMap);return}
+  if(!rows.length){$("rep").innerHTML='<div class="card" style="color:#dc2626;font-weight:800">이 날짜 기록이 없습니다.</div>';renderWiCal(groups,wiCMap);return}
   var sum={},tot=0,totMH=0;
   rows.forEach(function(l){
     var d=net(l.start,l.end),mh=d*l.workers.length;
@@ -561,6 +592,55 @@ function csv(all){
 }
 $("csvd").onclick=function(){csv(false)};$("csva").onclick=function(){csv(true)};
 function ensureDL(){if(!DL){DL={save:function(o){return new Promise(function(res){var bl=new Blob([o.data],{type:"application/octet-stream"});var u=URL.createObjectURL(bl);var a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000);res();})}};}return DL}
+
+function renderReport(){
+  var rows=data.log.slice().sort(function(a,b){return a.start-b.start});
+  if(!rows.length){$("reportBody").innerHTML='<div class="rep-head"><h2>맨아워 타임테이블</h2></div><p>기록이 없습니다.</p>';return}
+  var dates=[];rows.forEach(function(l){var k=dkey(l.start);if(dates.indexOf(k)<0)dates.push(k)});
+  dates.sort();
+  var groups=collectWiGroups(),cmap=buildWiColorMap(groups);
+  var wis=[];rows.forEach(function(l){var w=l.wi||"-";if(wis.indexOf(w)<0)wis.push(w)});
+  wis.sort();
+  var totMs=0;rows.forEach(function(l){totMs+=net(l.start,l.end)});
+  var WD=["일","월","화","수","목","금","토"];
+  function dlabel(k){var d=new Date(k+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDate()+" ("+WD[d.getDay()]+")"}
+  var h='<div class="rep-head"><h2>맨아워 타임테이블</h2><span class="sub2">work_in 기준 · '+dlabel(dates[0])+' ~ '+dlabel(dates[dates.length-1])+'</span><span class="tot">전체 '+(totMs/3600000).toFixed(1)+'시간 · '+rows.length+'건</span></div>';
+  h+='<table class="rep"><tr><th style="background:#fff;color:#111;text-align:left">work_in</th>'+dates.map(function(k){return '<th>'+dlabel(k)+'</th>'}).join("")+'</tr>';
+  wis.forEach(function(w){
+    var wr=rows.filter(function(l){return (l.wi||"-")===w});
+    var wms=0;wr.forEach(function(l){wms+=net(l.start,l.end)});
+    var col=cmap[resolveWiDate(w,wr[0].start)]||"#9ca3af";
+    h+='<tr><td class="wi" style="background:'+col+'"><b>'+w+'</b>'+(wms/3600000).toFixed(1)+'시간<br>'+wr.length+'건</td>';
+    dates.forEach(function(k){
+      var cell=wr.filter(function(l){return dkey(l.start)===k});
+      if(!cell.length){h+='<td><div class="rep-empty">—</div></td>';return}
+      h+='<td>'+cell.map(function(l){
+        var sup=l.workers.some(function(x){return x.indexOf("지원")===0})?' · 지원':'';
+        return '<div class="rep-item" style="border-color:'+col+'"><b>'+tm(l.start)+'–'+tm(l.end)+' · '+(net(l.start,l.end)/3600000).toFixed(1)+'시간</b>'+l.task+sup+'</div>';
+      }).join("")+'</td>';
+    });
+    h+='</tr>';
+  });
+  h+='</table>';
+  h+='<div style="margin-top:14px;font-weight:800;font-size:15px">Work_In별 작업시간 합계</div>';
+  wis.forEach(function(w){
+    var wr=rows.filter(function(l){return (l.wi||"-")===w});
+    var col=cmap[resolveWiDate(w,wr[0].start)]||"#9ca3af";
+    var tsum={};wr.forEach(function(l){tsum[l.task]=(tsum[l.task]||0)+net(l.start,l.end)});
+    var wtot=0;Object.keys(tsum).forEach(function(t){wtot+=tsum[t]});
+    h+='<table class="rep" style="margin-top:8px"><tr><th style="background:'+col+';text-align:left">Work_In '+w+'</th><th style="background:'+col+'">합계 시간</th><th style="background:'+col+'">건수</th></tr>';
+    Object.keys(tsum).sort(function(a,b){var ord=TEF.concat(S60);var ia=ord.indexOf(a),ib=ord.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)}).forEach(function(t){
+      var n=wr.filter(function(l){return l.task===t}).length;
+      h+='<tr><td>'+t+'</td><td style="text-align:right;font-weight:700">'+(tsum[t]/3600000).toFixed(1)+'시간</td><td style="text-align:right">'+n+'건</td></tr>';
+    });
+    h+='<tr><td style="font-weight:800">합계</td><td style="text-align:right;font-weight:800">'+(wtot/3600000).toFixed(1)+'시간</td><td style="text-align:right;font-weight:800">'+wr.length+'건</td></tr></table>';
+  });
+  h+='</table><div class="rep-foot"><span>같은 work_in은 같은 색으로 표시했습니다. 시간은 기록된 시작–종료 기준입니다.</span><span>A4 가로</span></div>';
+  $("reportBody").innerHTML=h;
+}
+$("reportBtn").onclick=function(){renderReport();$("reportWrap").style.display="block";window.scrollTo(0,0)};
+$("reportClose").onclick=function(){$("reportWrap").style.display="none"};
+$("reportPdf").onclick=function(){window.print()};
 $("bk").onclick=function(){ensureDL().save({filename:"manhour_backup.json",data:JSON.stringify(data)}).then(function(){$("dmsg").textContent="백업을 저장했습니다."}).catch(function(){$("dmsg").textContent="저장하지 못했습니다."});};
 $("rf").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var x=JSON.parse(r.result);var n=0;(x.log||[]).forEach(function(l){if(!data.log.some(function(q){return q.id===l.id})){data.log.push(l);n++}});(x.paused||[]).forEach(function(p){if(!data.paused.some(function(q){return q.id===p.id}))data.paused.push(p)});save();renderRun();renderRep();$("dmsg").textContent=n+"건을 불러왔습니다."}catch(e){$("dmsg").textContent="불러오지 못했습니다. 백업 파일을 확인해 주세요."}};r.readAsText(f);this.value="";};
 function tab(n){
