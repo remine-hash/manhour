@@ -641,7 +641,7 @@ function renderReport(){
 $("reportBtn").onclick=function(){renderReport();$("reportWrap").style.display="block";window.scrollTo(0,0)};
 $("reportClose").onclick=function(){$("reportWrap").style.display="none"};
 $("reportPdf").onclick=function(){window.print()};
-$("bk").onclick=function(){var fn="manhour_backup_"+dkey(Date.now())+".json";var txt=JSON.stringify(data);$("dmsg").textContent=fn+" 저장 중…";
+$("bk").onclick=function(){var fn="Manhour_"+dkey(Date.now())+".json";var txt=JSON.stringify(data);$("dmsg").textContent=fn+" 저장 중…";
   try{
     var file=new File([txt],fn,{type:"application/json"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
