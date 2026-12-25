@@ -641,7 +641,7 @@ function renderReport(){
 $("reportBtn").onclick=function(){renderReport();$("reportWrap").style.display="block";window.scrollTo(0,0)};
 $("reportClose").onclick=function(){$("reportWrap").style.display="none"};
 $("reportPdf").onclick=function(){window.print()};
-$("bk").onclick=function(){ensureDL().save({filename:"manhour_backup.json",data:JSON.stringify(data)}).then(function(){$("dmsg").textContent="백업을 저장했습니다."}).catch(function(){$("dmsg").textContent="저장하지 못했습니다."});};
+$("bk").onclick=function(){var fn="manhour_backup_"+dkey(Date.now())+".json";$("dmsg").textContent=fn+" 저장 중…";ensureDL().save({filename:fn,data:JSON.stringify(data)}).then(function(){$("dmsg").textContent=fn+" 백업을 저장했습니다."}).catch(function(){$("dmsg").textContent="저장하지 못했습니다."});};
 $("rf").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var x=JSON.parse(r.result);var n=0;(x.log||[]).forEach(function(l){if(!data.log.some(function(q){return q.id===l.id})){data.log.push(l);n++}});(x.paused||[]).forEach(function(p){if(!data.paused.some(function(q){return q.id===p.id}))data.paused.push(p)});save();renderRun();renderRep();$("dmsg").textContent=n+"건을 불러왔습니다."}catch(e){$("dmsg").textContent="불러오지 못했습니다. 백업 파일을 확인해 주세요."}};r.readAsText(f);this.value="";};
 function tab(n){
   $("v1").classList.toggle("hide",n!==1);$("v2").classList.toggle("hide",n!==2);
