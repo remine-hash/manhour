@@ -79,6 +79,10 @@ table.rep td.wi{color:#fff;text-align:center;vertical-align:middle;width:74px}
 table.rep td.wi b{font-size:17px;display:block}
 .rep-item{border:1.5px solid;border-left-width:5px;border-radius:5px;padding:2px 4px;margin-bottom:3px;background:#fff;line-height:1.25}
 .rep-item b{display:block;font-size:9.5px}
+.rep-item.spray-tef{background:#fde68a;color:#78350f;border-color:#f59e0b!important}
+.rep-item.spray-tef b{color:#92400e}
+.rep-item.spray-60{background:#bfdbfe;color:#1e3a5f;border-color:#60a5fa!important}
+.rep-item.spray-60 b{color:#1d4ed8}
 .rep-empty{color:#bbb;text-align:center;padding-top:8px}
 .rep-sum{margin-top:6px;font-size:10px;line-height:1.5;color:#333}
 .rep-sum b{color:#111}
@@ -124,8 +128,6 @@ table.rep td.wi b{font-size:17px;display:block}
   <div class="card">
     <input type="date" id="day">
     <div class="chips" style="margin-top:8px">
-      <button class="chip" id="csvd">이 날짜 CSV 저장</button>
-      <button class="chip" id="csva">전체 CSV 저장</button>
       <button class="chip" id="bk">백업 저장</button>
       <label class="chip" for="rf">백업 불러오기</label>
       <button class="chip" id="reportBtn">보고서</button>
@@ -596,7 +598,6 @@ function csv(all){
   rows.forEach(function(l){var m=Math.round(net(l.start,l.end)/60000);out.push([dkey(l.start),l.wi||"",l.qty||"",l.task,'"'+l.workers.join(", ")+'"',l.workers.length,tm(l.start),tm(l.end),m,m*l.workers.length,stat(l)].join(","))});
   DL.save({filename:"manhour_"+(all?"all":k)+".csv",data:"\ufeff"+out.join("\r\n")}).then(function(){$("dmsg").textContent="저장했습니다."}).catch(function(e){$("dmsg").textContent=(e&&e.code==="declined")?"저장을 취소했습니다.":"저장하지 못했습니다."});
 }
-$("csvd").onclick=function(){csv(false)};$("csva").onclick=function(){csv(true)};
 function ensureDL(){if(!DL){DL={save:function(o){return new Promise(function(res){var bl=new Blob([o.data],{type:"application/octet-stream"});var u=URL.createObjectURL(bl);var a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000);res();})}};}return DL}
 
 var reportTimeMode=false;
@@ -631,7 +632,7 @@ function renderReport(){
           var w=l.wi||"-";var col=cmap[resolveWiDate(w,l.start)]||"#9ca3af";
           var sup=l.workers.some(function(x){return x.indexOf("지원")===0})?' · 지원':'';
           var dur=net(l.start,l.end)/60000;var dt=dur<60?Math.round(dur)+'분':(dur/60).toFixed(1)+'시간';
-          return '<div class="rep-item" style="border-color:'+col+'"><b>'+tm(l.start)+'–'+tm(l.end)+' · '+dt+'</b><span style="background:'+col+';color:#fff;border-radius:3px;padding:0 4px;font-weight:700">'+w+'</span> '+l.task+sup+'</div>';
+          return '<div class="rep-item'+(l.task==='테프론 스프레이'?' spray-tef':l.task==='60 스프레이'?' spray-60':'')+'" style="border-color:'+col+'"><b>'+tm(l.start)+'–'+tm(l.end)+' · '+dt+'</b><span style="background:'+col+';color:#fff;border-radius:3px;padding:0 4px;font-weight:700">'+w+'</span> '+l.task+sup+'</div>';
         }).join("")+'</td>';
       });
       h+='</tr></table>';
@@ -651,7 +652,7 @@ function renderReport(){
           var sup=l.workers.some(function(x){return x.indexOf("지원")===0})?' · 지원':'';
           var dur=net(l.start,l.end)/60000;
           var dt=dur<60?Math.round(dur)+'분':(dur/60).toFixed(1)+'시간';
-          return '<div class="rep-item" style="border-color:'+col+'"><b>'+tm(l.start)+'–'+tm(l.end)+' · '+dt+'</b>'+l.task+sup+'</div>';
+          return '<div class="rep-item'+(l.task==='테프론 스프레이'?' spray-tef':l.task==='60 스프레이'?' spray-60':'')+'" style="border-color:'+col+'"><b>'+tm(l.start)+'–'+tm(l.end)+' · '+dt+'</b>'+l.task+sup+'</div>';
         }).join("")+'</td>';
       });
       h+='</tr>';
