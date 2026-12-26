@@ -84,16 +84,9 @@ table.rep td.wi b{font-size:17px;display:block}
 .rep-sum b{color:#111}
 .rep-foot{color:#666;font-size:10px;margin-top:5px;display:flex;justify-content:space-between}
 @page{size:A4 landscape;margin:8mm}
-#reportWrap.portrait table.rep{font-size:8.5px}
-#reportWrap.portrait table.rep th{font-size:9.5px}
-#reportWrap.portrait table.rep td.wi{width:52px}
-#reportWrap.portrait table.rep td.wi b{font-size:13px}
-#reportWrap.portrait .rep-item b{font-size:8px}
-#reportWrap.portrait .rep-head h2{font-size:16px}
 @media print{
   .rep-page{page-break-after:always;height:186mm;overflow:hidden;margin:0}
-  #reportWrap.portrait .rep-page{height:273mm}
-  .rep-page:last-child{page-break-after:auto}
+    .rep-page:last-child{page-break-after:auto}
   body>*{display:none!important}
   #reportWrap{display:block!important;position:static;overflow:visible;padding:0}
   #reportBar{display:none!important}
@@ -147,7 +140,7 @@ table.rep td.wi b{font-size:17px;display:block}
 
 
 <div id="reportWrap">
-  <div id="reportBar"><button class="pri" id="reportPdf">PDF로 저장 (인쇄)</button><button id="reportOrient">세로로 보기</button><button id="reportMode">시간순서로 보기</button><button id="reportClose">닫기</button></div>
+  <div id="reportBar"><button class="pri" id="reportPdf">PDF로 저장 (인쇄)</button><button id="reportMode">시간순서로 보기</button><button id="reportClose">닫기</button></div>
   <div id="reportBody"></div>
 </div>
 <script>
@@ -676,20 +669,12 @@ function renderReport(){
       });
       return '<b>'+w+'</b> '+parts.join(' · ');
     }).join('<br>')+'</div>';
-    h+='<div class="rep-foot"><span>같은 work_in은 같은 색으로 표시 · 시간은 기록된 시작–종료 기준</span><span>'+(wi2+1)+' / '+weeks.length+' · <span class="rep-orient">A4 가로</span></span></div></div>';
+    h+='<div class="rep-foot"><span>같은 work_in은 같은 색으로 표시 · 시간은 기록된 시작–종료 기준</span><span>'+(wi2+1)+' / '+weeks.length+' · A4 가로</span></div></div>';
   });
   $("reportBody").innerHTML=h;
 }
 $("reportBtn").onclick=function(){renderReport();$("reportWrap").style.display="block";window.scrollTo(0,0)};
 $("reportClose").onclick=function(){$("reportWrap").style.display="none"};
-$("reportOrient").onclick=function(){
-  var w=$("reportWrap"),port=w.classList.toggle("portrait");
-  this.textContent=port?"가로로 보기":"세로로 보기";
-  var st=document.getElementById("pageStyle");
-  if(!st){st=document.createElement("style");st.id="pageStyle";document.head.appendChild(st)}
-  st.textContent="@page{size:A4 "+(port?"portrait":"landscape")+";margin:8mm}";
-  document.querySelectorAll(".rep-orient").forEach(function(e){e.textContent=port?"A4 세로":"A4 가로"});
-};
 $("reportMode").onclick=function(){reportTimeMode=!reportTimeMode;this.textContent=reportTimeMode?"work_in으로 보기":"시간순서로 보기";renderReport()};
 $("reportPdf").onclick=function(){window.print()};
 $("bk").onclick=function(){var fn="Manhour_"+dkey(Date.now())+".json";var txt=JSON.stringify(data);$("dmsg").textContent=fn+" 저장 중…";
