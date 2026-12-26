@@ -357,8 +357,12 @@ function collectWiGroups(){
   var list=Object.keys(map).map(function(k){
     var g=map[k];
     if(!g.hasCompletedRework&&todayS>g.e)g.e=todayS;
-    if(g.e<g.s){var tmp=g.s;g.s=g.e;g.e=tmp;}
     g.items.sort(function(a,b){return a.start-b.start});
+    // 달력 막대 시작: 테프론 마스킹한 날부터, 없으면 첫 작업 있는 날부터
+    var mask=g.items.filter(function(it){return it.task==="테프론 마스킹"})[0];
+    if(mask)g.s=dayStart(mask.start);
+    else if(g.items.length)g.s=dayStart(g.items[0].start);
+    if(g.e<g.s)g.e=g.s;
     return g;
   }).sort(function(a,b){return (a.s-b.s)||(a.e-b.e)||a.key.localeCompare(b.key)});
   return list;
@@ -418,7 +422,7 @@ function renderWiCal(groups,cMap){
     });
     h+='</div>';
   }
-  h+='<div class="sm" style="margin-top:6px">막대: Work_In → 완료/오늘 (흰색 ▶▶: 테프론 스프레이, 빨간색 ▶▶: 60 스프레이 · 60 리워크 완료 시 종료)</div></div>';
+  h+='<div class="sm" style="margin-top:6px">막대: 테프론 마스킹(없으면 첫 작업) → 완료/오늘 (흰색 ▶▶: 테프론 스프레이, 빨간색 ▶▶: 60 스프레이 · 60 리워크 완료 시 종료)</div></div>';
   var sel=selWiKey?groups.filter(function(g){return g.key===selWiKey})[0]:null;
   if(sel){
     var scol=cMap[sel.key]||"#2563eb";
