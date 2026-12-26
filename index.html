@@ -66,21 +66,34 @@ select{min-width:0;width:100%;padding:10px;font-size:14px;border:1px solid var(-
 #reportBar{display:flex;gap:8px;margin-bottom:12px}
 #reportBar button{flex:1;padding:13px;font-size:16px;font-weight:700;border-radius:10px;border:1px solid #ccc;background:#f4f5f7}
 #reportBar .pri{background:#2563eb;color:#fff;border-color:#2563eb}
+.rep-page{margin-bottom:18px}
 .rep-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.rep-head h2{margin:0;font-size:24px}
-.rep-head .sub2{color:#555;font-size:14px}
-.rep-head .tot{font-weight:800}
-table.rep{border-collapse:collapse;width:100%;margin-top:12px;font-size:12px}
-table.rep th,table.rep td{border:1px solid #d7dbe0;padding:5px;vertical-align:top}
-table.rep th{background:#1f2937;color:#fff;font-size:13px;padding:8px 4px}
-table.rep td.wi{color:#fff;text-align:center;vertical-align:middle;width:86px}
-table.rep td.wi b{font-size:20px;display:block}
-.rep-item{border:1.5px solid;border-left-width:6px;border-radius:6px;padding:4px 6px;margin-bottom:4px;background:#fff}
-.rep-item b{display:block;font-size:11.5px}
-.rep-empty{color:#bbb;text-align:center;padding-top:14px}
-.rep-foot{color:#666;font-size:12px;margin-top:10px;display:flex;justify-content:space-between}
+.rep-head h2{margin:0;font-size:20px}
+.rep-head .sub2{color:#555;font-size:12px}
+.rep-head .tot{font-weight:800;font-size:13px}
+table.rep{border-collapse:collapse;width:100%;margin-top:8px;font-size:10px;table-layout:fixed}
+table.rep th,table.rep td{border:1px solid #d7dbe0;padding:3px;vertical-align:top;word-break:keep-all}
+table.rep th{background:#1f2937;color:#fff;font-size:11px;padding:5px 2px}
+table.rep th small{display:block;font-weight:600;opacity:.85}
+table.rep td.wi{color:#fff;text-align:center;vertical-align:middle;width:74px}
+table.rep td.wi b{font-size:17px;display:block}
+.rep-item{border:1.5px solid;border-left-width:5px;border-radius:5px;padding:2px 4px;margin-bottom:3px;background:#fff;line-height:1.25}
+.rep-item b{display:block;font-size:9.5px}
+.rep-empty{color:#bbb;text-align:center;padding-top:8px}
+.rep-sum{margin-top:6px;font-size:10px;line-height:1.5;color:#333}
+.rep-sum b{color:#111}
+.rep-foot{color:#666;font-size:10px;margin-top:5px;display:flex;justify-content:space-between}
 @page{size:A4 landscape;margin:8mm}
+#reportWrap.portrait table.rep{font-size:8.5px}
+#reportWrap.portrait table.rep th{font-size:9.5px}
+#reportWrap.portrait table.rep td.wi{width:52px}
+#reportWrap.portrait table.rep td.wi b{font-size:13px}
+#reportWrap.portrait .rep-item b{font-size:8px}
+#reportWrap.portrait .rep-head h2{font-size:16px}
 @media print{
+  .rep-page{page-break-after:always;height:186mm;overflow:hidden;margin:0}
+  #reportWrap.portrait .rep-page{height:273mm}
+  .rep-page:last-child{page-break-after:auto}
   body>*{display:none!important}
   #reportWrap{display:block!important;position:static;overflow:visible;padding:0}
   #reportBar{display:none!important}
@@ -134,7 +147,7 @@ table.rep td.wi b{font-size:20px;display:block}
 
 
 <div id="reportWrap">
-  <div id="reportBar"><button class="pri" id="reportPdf">PDF로 저장 (인쇄)</button><button id="reportClose">닫기</button></div>
+  <div id="reportBar"><button class="pri" id="reportPdf">PDF로 저장 (인쇄)</button><button id="reportOrient">세로로 보기</button><button id="reportMode">시간순서로 보기</button><button id="reportClose">닫기</button></div>
   <div id="reportBody"></div>
 </div>
 <script>
@@ -593,53 +606,91 @@ function csv(all){
 $("csvd").onclick=function(){csv(false)};$("csva").onclick=function(){csv(true)};
 function ensureDL(){if(!DL){DL={save:function(o){return new Promise(function(res){var bl=new Blob([o.data],{type:"application/octet-stream"});var u=URL.createObjectURL(bl);var a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000);res();})}};}return DL}
 
+var reportTimeMode=false;
 function renderReport(){
   var rows=data.log.slice().sort(function(a,b){return a.start-b.start});
   if(!rows.length){$("reportBody").innerHTML='<div class="rep-head"><h2>맨아워 타임테이블</h2></div><p>기록이 없습니다.</p>';return}
-  var dates=[];rows.forEach(function(l){var k=dkey(l.start);if(dates.indexOf(k)<0)dates.push(k)});
-  dates.sort();
   var groups=collectWiGroups(),cmap=buildWiColorMap(groups);
-  var wis=[];rows.forEach(function(l){var w=l.wi||"-";if(wis.indexOf(w)<0)wis.push(w)});
-  wis.sort();
-  var totMs=0;rows.forEach(function(l){totMs+=net(l.start,l.end)});
   var WD=["일","월","화","수","목","금","토"];
   function dlabel(k){var d=new Date(k+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDate()+" ("+WD[d.getDay()]+")"}
-  var h='<div class="rep-head"><h2>맨아워 타임테이블</h2><span class="sub2">work_in 기준 · '+dlabel(dates[0])+' ~ '+dlabel(dates[dates.length-1])+'</span><span class="tot">전체 '+(totMs/3600000).toFixed(1)+'시간 · '+rows.length+'건</span></div>';
-  h+='<table class="rep"><tr><th style="background:#fff;color:#111;text-align:left">work_in</th>'+dates.map(function(k){return '<th>'+dlabel(k)+'</th>'}).join("")+'</tr>';
-  wis.forEach(function(w){
-    var wr=rows.filter(function(l){return (l.wi||"-")===w});
-    var wms=0;wr.forEach(function(l){wms+=net(l.start,l.end)});
-    var col=cmap[resolveWiDate(w,wr[0].start)]||"#9ca3af";
-    h+='<tr><td class="wi" style="background:'+col+'"><b>'+w+'</b>'+(wms/3600000).toFixed(1)+'시간<br>'+wr.length+'건</td>';
-    dates.forEach(function(k){
-      var cell=wr.filter(function(l){return dkey(l.start)===k});
-      if(!cell.length){h+='<td><div class="rep-empty">—</div></td>';return}
-      h+='<td>'+cell.map(function(l){
-        var sup=l.workers.some(function(x){return x.indexOf("지원")===0})?' · 지원':'';
-        return '<div class="rep-item" style="border-color:'+col+'"><b>'+tm(l.start)+'–'+tm(l.end)+' · '+(net(l.start,l.end)/3600000).toFixed(1)+'시간</b>'+l.task+sup+'</div>';
-      }).join("")+'</td>';
+  function monday(k){var d=new Date(k+"T00:00:00");var off=(d.getDay()+6)%7;d.setDate(d.getDate()-off);return dkey(d.getTime())}
+  function addDays(k,n){var d=new Date(k+"T00:00:00");d.setDate(d.getDate()+n);return dkey(d.getTime())}
+  var weeks=[];rows.forEach(function(l){var m=monday(dkey(l.start));if(weeks.indexOf(m)<0)weeks.push(m)});weeks.sort();
+  var totMs=0;rows.forEach(function(l){totMs+=net(l.start,l.end)});
+  var h="";
+  weeks.forEach(function(mon,wi2){
+    var days=[0,1,2,3,4,5,6].map(function(n){return addDays(mon,n)});
+    // 주말 기록이 없으면 월~금만 (예제처럼), 있으면 토·일까지
+    var hasWeekend=rows.some(function(l){var k=dkey(l.start);return k===days[5]||k===days[6]});
+    if(!hasWeekend)days=days.slice(0,5);
+    var wrows=rows.filter(function(l){return days.indexOf(dkey(l.start))>=0});
+    var wms=0;wrows.forEach(function(l){wms+=net(l.start,l.end)});
+    var wis=[];wrows.forEach(function(l){var w=l.wi||"-";if(wis.indexOf(w)<0)wis.push(w)});wis.sort();
+    h+='<div class="rep-page"><div class="rep-head"><h2>맨아워 타임테이블</h2><span class="sub2">work_in 기준 · '+dlabel(days[0])+' ~ '+dlabel(days[days.length-1])+' · '+(wi2+1)+'주차</span><span class="tot">'+(wi2+1)+'주차 '+(wms/3600000).toFixed(1)+'시간 / 전체 '+(totMs/3600000).toFixed(1)+'시간 · '+wrows.length+'건</span></div>';
+    if(reportTimeMode){
+      h+='<table class="rep"><colgroup>'+days.map(function(){return '<col>'}).join("")+'</colgroup><tr>'+days.map(function(k){
+        var dms=0;wrows.forEach(function(l){if(dkey(l.start)===k)dms+=net(l.start,l.end)});
+        return '<th>'+dlabel(k)+'<small>'+(dms?(dms/3600000).toFixed(1)+'h':'—')+'</small></th>'}).join("")+'</tr><tr>';
+      days.forEach(function(k){
+        var cell=wrows.filter(function(l){return dkey(l.start)===k}).sort(function(a,b){return a.start-b.start});
+        if(!cell.length){h+='<td><div class="rep-empty">—</div></td>';return}
+        h+='<td>'+cell.map(function(l){
+          var w=l.wi||"-";var col=cmap[resolveWiDate(w,l.start)]||"#9ca3af";
+          var sup=l.workers.some(function(x){return x.indexOf("지원")===0})?' · 지원':'';
+          var dur=net(l.start,l.end)/60000;var dt=dur<60?Math.round(dur)+'분':(dur/60).toFixed(1)+'시간';
+          return '<div class="rep-item" style="border-color:'+col+'"><b>'+tm(l.start)+'–'+tm(l.end)+' · '+dt+'</b><span style="background:'+col+';color:#fff;border-radius:3px;padding:0 4px;font-weight:700">'+w+'</span> '+l.task+sup+'</div>';
+        }).join("")+'</td>';
+      });
+      h+='</tr></table>';
+    } else {
+    h+='<table class="rep"><colgroup><col style="width:74px">'+days.map(function(){return '<col>'}).join("")+'</colgroup><tr><th style="background:#fff;color:#111;text-align:left">work_in</th>'+days.map(function(k){
+      var dms=0;wrows.forEach(function(l){if(dkey(l.start)===k)dms+=net(l.start,l.end)});
+      return '<th>'+dlabel(k)+'<small>'+(dms?(dms/3600000).toFixed(1)+'h':'—')+'</small></th>'}).join("")+'</tr>';
+    wis.forEach(function(w){
+      var wr=wrows.filter(function(l){return (l.wi||"-")===w});
+      var ms=0;wr.forEach(function(l){ms+=net(l.start,l.end)});
+      var col=cmap[resolveWiDate(w,wr[0].start)]||"#9ca3af";
+      h+='<tr><td class="wi" style="background:'+col+'"><b>'+w+'</b>'+(ms/3600000).toFixed(1)+'시간<br>'+wr.length+'건</td>';
+      days.forEach(function(k){
+        var cell=wr.filter(function(l){return dkey(l.start)===k});
+        if(!cell.length){h+='<td><div class="rep-empty">—</div></td>';return}
+        h+='<td>'+cell.map(function(l){
+          var sup=l.workers.some(function(x){return x.indexOf("지원")===0})?' · 지원':'';
+          var dur=net(l.start,l.end)/60000;
+          var dt=dur<60?Math.round(dur)+'분':(dur/60).toFixed(1)+'시간';
+          return '<div class="rep-item" style="border-color:'+col+'"><b>'+tm(l.start)+'–'+tm(l.end)+' · '+dt+'</b>'+l.task+sup+'</div>';
+        }).join("")+'</td>';
+      });
+      h+='</tr>';
     });
-    h+='</tr>';
+    h+='</table>';
+    }
+    // Work_In별 작업 합계는 한 줄씩 압축해 같은 장에 넣는다 (기록 화면 작업 순서)
+    h+='<div class="rep-sum"><b>Work_In별 작업 합계</b><br>'+wis.map(function(w){
+      var wr=wrows.filter(function(l){return (l.wi||"-")===w});
+      var tsum={};wr.forEach(function(l){tsum[l.task]=(tsum[l.task]||0)+net(l.start,l.end)});
+      var ord=TEF.concat(S60);
+      var parts=Object.keys(tsum).sort(function(a,b){var ia=ord.indexOf(a),ib=ord.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)}).map(function(t){
+        var n=wr.filter(function(l){return l.task===t}).length;
+        return t+' '+(tsum[t]/3600000).toFixed(1)+'시간('+n+'건)';
+      });
+      return '<b>'+w+'</b> '+parts.join(' · ');
+    }).join('<br>')+'</div>';
+    h+='<div class="rep-foot"><span>같은 work_in은 같은 색으로 표시 · 시간은 기록된 시작–종료 기준</span><span>'+(wi2+1)+' / '+weeks.length+' · <span class="rep-orient">A4 가로</span></span></div></div>';
   });
-  h+='</table>';
-  h+='<div style="margin-top:14px;font-weight:800;font-size:15px">Work_In별 작업시간 합계</div>';
-  wis.forEach(function(w){
-    var wr=rows.filter(function(l){return (l.wi||"-")===w});
-    var col=cmap[resolveWiDate(w,wr[0].start)]||"#9ca3af";
-    var tsum={};wr.forEach(function(l){tsum[l.task]=(tsum[l.task]||0)+net(l.start,l.end)});
-    var wtot=0;Object.keys(tsum).forEach(function(t){wtot+=tsum[t]});
-    h+='<table class="rep" style="margin-top:8px"><tr><th style="background:'+col+';text-align:left">Work_In '+w+'</th><th style="background:'+col+'">합계 시간</th><th style="background:'+col+'">건수</th></tr>';
-    Object.keys(tsum).sort(function(a,b){var ord=TEF.concat(S60);var ia=ord.indexOf(a),ib=ord.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)}).forEach(function(t){
-      var n=wr.filter(function(l){return l.task===t}).length;
-      h+='<tr><td>'+t+'</td><td style="text-align:right;font-weight:700">'+(tsum[t]/3600000).toFixed(1)+'시간</td><td style="text-align:right">'+n+'건</td></tr>';
-    });
-    h+='<tr><td style="font-weight:800">합계</td><td style="text-align:right;font-weight:800">'+(wtot/3600000).toFixed(1)+'시간</td><td style="text-align:right;font-weight:800">'+wr.length+'건</td></tr></table>';
-  });
-  h+='</table><div class="rep-foot"><span>같은 work_in은 같은 색으로 표시했습니다. 시간은 기록된 시작–종료 기준입니다.</span><span>A4 가로</span></div>';
   $("reportBody").innerHTML=h;
 }
 $("reportBtn").onclick=function(){renderReport();$("reportWrap").style.display="block";window.scrollTo(0,0)};
 $("reportClose").onclick=function(){$("reportWrap").style.display="none"};
+$("reportOrient").onclick=function(){
+  var w=$("reportWrap"),port=w.classList.toggle("portrait");
+  this.textContent=port?"가로로 보기":"세로로 보기";
+  var st=document.getElementById("pageStyle");
+  if(!st){st=document.createElement("style");st.id="pageStyle";document.head.appendChild(st)}
+  st.textContent="@page{size:A4 "+(port?"portrait":"landscape")+";margin:8mm}";
+  document.querySelectorAll(".rep-orient").forEach(function(e){e.textContent=port?"A4 세로":"A4 가로"});
+};
+$("reportMode").onclick=function(){reportTimeMode=!reportTimeMode;this.textContent=reportTimeMode?"work_in으로 보기":"시간순서로 보기";renderReport()};
 $("reportPdf").onclick=function(){window.print()};
 $("bk").onclick=function(){var fn="Manhour_"+dkey(Date.now())+".json";var txt=JSON.stringify(data);$("dmsg").textContent=fn+" 저장 중…";
   try{
