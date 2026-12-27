@@ -130,7 +130,7 @@ table.rep td.wi b{font-size:17px;display:block}
     <div class="chips" style="margin-top:8px">
       <button class="chip" id="bk">백업 저장</button>
       <label class="chip" for="rf">백업 불러오기</label>
-      <button class="chip" id="reportBtn">보고서</button>
+      <button class="chip" id="reportBtn">보고서</button><button class="chip" id="xlsa">전체 엑셀 저장</button>
       <input type="file" id="rf" accept=".json,application/json" class="hide">
     </div>
     <div class="sm" style="margin-top:6px">점심 11:30~12:30, 저녁 17:00~17:30은 맨아워에서 제외됩니다.</div>
@@ -429,7 +429,8 @@ function renderWiCal(groups,cMap){
     var stBadge=sel.hasCompletedRework?"완료":"진행중";
     h+='<div class="card wi-card" style="border-left-color:'+scol+'">';
     h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><div><span class="wi-badge" style="background:'+scol+'">Work_In : '+sel.wi+'</span><span class="sm">'+stBadge+' · '+sel.key+' ~ '+dkey(sel.e)+'</span></div><button type="button" id="wiCalClose" style="background:none;border:0;font-size:13px;color:var(--sub);cursor:pointer">닫기</button></div>';
-    h+='<div class="sm" style="margin-bottom:6px">총 경과 '+hm(sel.totalDur)+' · 총 맨아워 '+hm(sel.totalMH)+'</div>';
+    var biz=0;for(var bt=sel.s;bt<=sel.e;bt+=DAY_MS){if(!isOff(new Date(bt)))biz++}
+    h+='<div class="sm" style="margin-bottom:6px">총 경과 '+biz+'일 · 총 맨아워 '+hm(sel.totalMH)+'</div>';
     if(sel.items.length){
       var tMap={},tOrder=[],nowMs=Date.now();
       sel.items.forEach(function(it){
@@ -598,10 +599,14 @@ function csv(all){
   var rows=data.log.filter(function(l){return all||dkey(l.start)===k}).sort(function(a,b){return a.start-b.start});
   if(!rows.length){$("dmsg").textContent="저장할 기록이 없습니다.";return}
   if(!DL){DL={save:function(o){return new Promise(function(res){var bl=new Blob([o.data],{type:"text/csv;charset=utf-8"});var u=URL.createObjectURL(bl);var a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000);res();})}};}
-  var out=["날짜,Work_In,수량,작업,작업자,인원,시작,종료,경과(분),맨아워(분),상태"];
-  rows.forEach(function(l){var m=Math.round(net(l.start,l.end)/60000);out.push([dkey(l.start),l.wi||"",l.qty||"",l.task,'"'+l.workers.join(", ")+'"',l.workers.length,tm(l.start),tm(l.end),m,m*l.workers.length,stat(l)].join(","))});
-  DL.save({filename:"manhour_"+(all?"all":k)+".csv",data:"\ufeff"+out.join("\r\n")}).then(function(){$("dmsg").textContent="저장했습니다."}).catch(function(e){$("dmsg").textContent=(e&&e.code==="declined")?"저장을 취소했습니다.":"저장하지 못했습니다."});
+  var head=["날짜","Work_In","수량","작업","작업자","인원","시작","종료","경과(분)","맨아워(분)","상태"];
+  var out=[head];
+  rows.forEach(function(l){var m=Math.round(net(l.start,l.end)/60000);out.push([dkey(l.start),l.wi||"",l.qty||"",l.task,l.workers.join(", "),l.workers.length,tm(l.start),tm(l.end),m,m*l.workers.length,stat(l)])});
+  function esc(v){return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+  var xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="맨아워"><Table>'+out.map(function(r){return "<Row>"+r.map(function(c){return '<Cell><Data ss:Type="'+(typeof c==="number"?"Number":"String")+'">'+esc(c)+"</Data></Cell>"}).join("")+"</Row>"}).join("")+"</Table></Worksheet></Workbook>";
+  DL.save({filename:"manhour_"+(all?"all":k)+".xls",data:xml}).then(function(){$("dmsg").textContent="저장했습니다."}).catch(function(e){$("dmsg").textContent=(e&&e.code==="declined")?"저장을 취소했습니다.":"저장하지 못했습니다."});
 }
+$("xlsa").onclick=function(){csv(true)};
 function ensureDL(){if(!DL){DL={save:function(o){return new Promise(function(res){var bl=new Blob([o.data],{type:"application/octet-stream"});var u=URL.createObjectURL(bl);var a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000);res();})}};}return DL}
 
 var reportTimeMode=false;
