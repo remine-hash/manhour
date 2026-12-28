@@ -130,7 +130,7 @@ table.rep td.wi b{font-size:17px;display:block}
     <div class="chips" style="margin-top:8px">
       <button class="chip" id="bk">백업 저장</button>
       <label class="chip" for="rf">백업 불러오기</label>
-      <button class="chip" id="reportBtn">보고서</button><button class="chip" id="xlsa">엑셀저장</button>
+      <button class="chip" id="reportBtn">보고서</button><button class="chip" id="xlsa">전체 엑셀 저장</button>
       <input type="file" id="rf" accept=".json,application/json" class="hide">
     </div>
     <div class="sm" style="margin-top:6px">점심 11:30~12:30, 저녁 17:00~17:30은 맨아워에서 제외됩니다.</div>
@@ -546,6 +546,7 @@ function renderRep(){
       edTd.innerHTML='<div class="edit-box"><div class="sm">Work_In (날짜 선택 → 4자리)</div>'+
                      '<div class="chips" style="flex-wrap:nowrap;margin-top:4px;margin-bottom:8px"><input type="date" id="ew'+l.id+'" value="'+wiDate+'" style="padding:8px;font-size:14px"><button type="button" class="chip eclr" style="padding:8px 12px;font-size:14px">지움</button></div>'+
                      qtyField+
+                     '<div class="sm">작업자</div><div class="chips eworkers" style="margin-top:4px;margin-bottom:8px">'+WK.map(function(w){return '<button type="button" class="chip'+(l.workers.indexOf(w)>=0?" on":"")+'" data-w="'+w+'">'+w+'</button>'}).join("")+'</div>'+
                      '<div class="sm">시작 시간</div><input type="datetime-local" id="es'+l.id+'" value="'+lt(l.start)+'">'+
                      '<div class="sm">종료 시간</div><input type="datetime-local" id="ee'+l.id+'" value="'+lt(l.end)+'">'+
                      '<div class="edit-btns"><button class="esave" style="background:var(--ac);color:#fff">저장</button>'+
@@ -553,6 +554,7 @@ function renderRep(){
       edTr.appendChild(edTd);
       edTr.querySelector(".eclr").onclick=function(){document.getElementById("ew"+l.id).value=""};
       tr.querySelector(".t-edit").onclick=function(){edTr.classList.toggle("hide")};
+      edTr.querySelectorAll(".eworkers .chip").forEach(function(c){c.onclick=function(){c.classList.toggle("on")}});
       edTr.querySelector(".ecancel").onclick=function(){edTr.classList.add("hide")};
       edTr.querySelector(".esave").onclick=function(){
         var ewVal=document.getElementById("ew"+l.id).value;
@@ -562,9 +564,11 @@ function renderRep(){
         var ne=new Date(document.getElementById("ee"+l.id).value).getTime();
         if(!ns||!ne)return;
         if(ne<ns){alert("종료 시간이 시작 시간보다 빠를 수 없습니다.");return;}
-        l.wi=nw;l.qty=nq;l.start=ns;l.end=ne;
+        var nworkers=[];edTr.querySelectorAll(".eworkers .chip.on").forEach(function(c){nworkers.push(c.dataset.w)});
+        if(!nworkers.length){alert("작업자를 한 명 이상 골라 주세요.");return;}
+        l.wi=nw;l.qty=nq;l.start=ns;l.end=ne;l.workers=nworkers;
         var p=data.paused.find(function(x){return x.id===l.id});
-        if(p){p.wi=nw;p.qty=nq;p.end=ne;}
+        if(p){p.wi=nw;p.qty=nq;p.end=ne;p.workers=nworkers;}
         save();renderRun();renderRep();
       };
             tb.appendChild(tr);tb.appendChild(edTr);
