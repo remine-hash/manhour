@@ -607,8 +607,34 @@ function csv(all){
   var out=[head];
   rows.forEach(function(l){var m=Math.round(net(l.start,l.end)/60000);out.push([dkey(l.start),l.wi||"",l.qty||"",l.task,l.workers.join(", "),l.workers.length,tm(l.start),tm(l.end),m,m*l.workers.length,stat(l)])});
   function esc(v){return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
-  var xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="맨아워"><Table>'+out.map(function(r){return "<Row>"+r.map(function(c){return '<Cell><Data ss:Type="'+(typeof c==="number"?"Number":"String")+'">'+esc(c)+"</Data></Cell>"}).join("")+"</Row>"}).join("")+"</Table></Worksheet></Workbook>";
-  DL.save({filename:"manhour_"+(all?"all":k)+".xls",data:xml}).then(function(){$("dmsg").textContent="저장했습니다."}).catch(function(e){$("dmsg").textContent=(e&&e.code==="declined")?"저장을 취소했습니다.":"저장하지 못했습니다."});
+  var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+out.map(function(r){return "<row>"+r.map(function(c){return typeof c==="number"?"<c><v>"+c+"</v></c>":'<c t="inlineStr"><is><t>'+esc(c)+"</t></is></c>"}).join("")+"</row>"}).join("")+"</sheetData></worksheet>";
+  var files={
+   "[Content_Types].xml":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+   "_rels/.rels":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+   "xl/workbook.xml":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="맨아워" sheetId="1" r:id="rId1"/></sheets></workbook>',
+   "xl/_rels/workbook.xml.rels":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+   "xl/worksheets/sheet1.xml":sheet};
+  var enc=new TextEncoder(),parts=[],central=[],off=0;
+  var crcT=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crcT[n]=c>>>0}
+  function crc(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+  Object.keys(files).forEach(function(name){
+    var nb=enc.encode(name),db=enc.encode(files[name]),cr=crc(db);
+    var lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);
+    lh.setUint32(14,cr,true);lh.setUint32(18,db.length,true);lh.setUint32(22,db.length,true);lh.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(lh.buffer),nb,db);
+    var ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);
+    ch.setUint32(16,cr,true);ch.setUint32(20,db.length,true);ch.setUint32(24,db.length,true);ch.setUint16(28,nb.length,true);ch.setUint32(42,off,true);
+    central.push(new Uint8Array(ch.buffer),nb);
+    off+=30+nb.length+db.length;
+  });
+  var csize=central.reduce(function(a,b){return a+b.length},0);
+  var end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,Object.keys(files).length,true);end.setUint16(10,Object.keys(files).length,true);
+  end.setUint32(12,csize,true);end.setUint32(16,off,true);
+  var blob=new Blob(parts.concat(central,[new Uint8Array(end.buffer)]),{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  DL.save({filename:"manhour_all.xlsx",data:blob}).then(function(){$("dmsg").textContent="저장했습니다."}).catch(function(e){$("dmsg").textContent=(e&&e.code==="declined")?"저장을 취소했습니다.":"저장하지 못했습니다."});
 }
 $("xlsa").onclick=function(){csv(true)};
 function ensureDL(){if(!DL){DL={save:function(o){return new Promise(function(res){var bl=new Blob([o.data],{type:"application/octet-stream"});var u=URL.createObjectURL(bl);var a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000);res();})}};}return DL}
