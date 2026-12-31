@@ -640,7 +640,7 @@ function csv(all,fmt){
   var fn=fmt==="csv"?"manhour_all.csv":"manhour_all.xlsx";
   var file=new File([blob],fn,{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:fn}).then(function(){$("dmsg").textContent="저장했습니다."}).catch(function(e){$("dmsg").textContent=(e&&e.name==="AbortError")?"저장을 취소했습니다.":"저장하지 못했습니다."});
+    navigator.share({files:[file]}).then(function(){$("dmsg").textContent="저장했습니다."}).catch(function(e){$("dmsg").textContent=(e&&e.name==="AbortError")?"저장을 취소했습니다.":"저장하지 못했습니다."});
   }else{
     DL.save({filename:fn,data:blob}).then(function(){$("dmsg").textContent="저장했습니다."}).catch(function(){$("dmsg").textContent="저장하지 못했습니다."});
   }
@@ -730,7 +730,7 @@ $("bk").onclick=function(){var fn="Manhour_"+dkey(Date.now())+".json";var txt=JS
   try{
     var file=new File([txt],fn,{type:"application/json"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      navigator.share({files:[file],title:fn}).then(function(){$("dmsg").textContent=fn+" 백업을 저장했습니다."}).catch(function(e){if(e&&e.name==="AbortError"){$("dmsg").textContent="저장을 취소했습니다."}else{ensureDL().save({filename:fn,data:txt});$("dmsg").textContent=fn+" 백업을 저장했습니다."}});
+      navigator.share({files:[file]}).then(function(){$("dmsg").textContent=fn+" 백업을 저장했습니다."}).catch(function(e){if(e&&e.name==="AbortError"){$("dmsg").textContent="저장을 취소했습니다."}else{ensureDL().save({filename:fn,data:txt});$("dmsg").textContent=fn+" 백업을 저장했습니다."}});
       return;
     }
   }catch(e){}
